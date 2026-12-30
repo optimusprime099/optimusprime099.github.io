@@ -1,6 +1,6 @@
 # Quantum Circuit Studio
 
-An interactive, zero-build browser playground for designing quantum circuits, inspecting live statevectors and Bloch spheres, and generating runnable code for **Qiskit**, **Google Cirq**, **Microsoft Q# (QDK 1.0+)**, **OpenQASM 2.0**, and **OpenQASM 3.0**.
+An interactive, zero-build browser playground for designing quantum circuits, inspecting live statevectors and Bloch spheres, and generating runnable code for **Qiskit**, **Google Cirq**, **Microsoft Q# (QDK 1.0+)**, **Amazon Braket**, **OpenQASM 2.0**, and **OpenQASM 3.0**.
 
 > Built with pure HTML, CSS, and vanilla JavaScript — runs 100% client-side with no build step, backend, or dependencies.
 
@@ -21,6 +21,7 @@ Live, syntax-highlighted code with line numbers, **Copy**, and **Download** (`.p
 - **Qiskit 1.x / 2.x** (`QuantumCircuit` + `StatevectorSampler`)
 - **Google Cirq** (`cirq.LineQubit.range(n)` + `cirq.Simulator()`)
 - **Microsoft Q# (QDK 1.0+)** (`Std.Intrinsic` + on-demand helper operations + `MResetEachZ`)
+- **Amazon Braket** (`braket.circuits.Circuit` + `LocalSimulator()`)
 - **OpenQASM 2.0** (`qelib1.inc` + custom gate definitions when used)
 - **OpenQASM 3.0** (`stdgates.inc` + `ctrl @` / `inv @` / `pow @` modifiers)
 
@@ -42,7 +43,7 @@ Live, syntax-highlighted code with line numbers, **Copy**, and **Download** (`.p
 ├── style.css       # Multi-theme styles & responsive layout
 ├── gates.js        # Gate definitions, categories & preset algorithms
 ├── simulator.js    # Exact statevector simulator, Bloch spheres & metrics
-├── codegen.js      # Qiskit, Cirq, Q#, OpenQASM 2/3 generators & highlighter
+├── codegen.js      # Qiskit, Cirq, Q#, Braket, OpenQASM 2/3 generators & highlighter
 ├── docs.js         # Complete docs for 49 gates, 43 presets & 8 concept guides
 └── app.js          # Drag-and-drop controller, history, docs modal & SVG visualizers
 ```

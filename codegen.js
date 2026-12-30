@@ -1,4 +1,4 @@
-/* Multi-Framework Quantum Code Generators: Qiskit, Cirq, Q#, OpenQASM 2.0 & 3.0 */
+/* Multi-Framework Quantum Code Generators: Qiskit, Cirq, Q#, Amazon Braket, OpenQASM 2.0 & 3.0 */
 
 function sortedOps(operations) {
   return [...operations].sort((a, b) => a.column - b.column || (a.order || 0) - (b.order || 0));
@@ -381,7 +381,97 @@ function generateQSharp(nQubits, operations) {
   return lines.join("\n");
 }
 
-/* ==================== 4. OPENQASM 2.0 ==================== */
+/* ==================== 4. AMAZON BRAKET (Python) ==================== */
+function generateBraket(nQubits, operations, shots = 1024) {
+  const ops = sortedOps(operations);
+  const used = new Set(ops.map(o => o.gate));
+  const lines = [
+    "from braket.circuits import Circuit",
+    "from braket.devices import LocalSimulator"
+  ];
+  const hasParams = ops.some(o => GATE_DEFS[o.gate]?.params);
+  if (hasParams || used.has("SY")) lines.push("import numpy as np");
+
+  lines.push("");
+  lines.push(`# Build a ${nQubits}-qubit Amazon Braket circuit`);
+  lines.push("circuit = Circuit()");
+  lines.push("");
+
+  for (const op of ops) {
+    const q = op.qubits;
+    const qs = q.join(", ");
+    switch (op.gate) {
+      case "I": lines.push(`circuit.i(${q[0]})`); break;
+      case "H": lines.push(`circuit.h(${q[0]})`); break;
+      case "X": lines.push(`circuit.x(${q[0]})`); break;
+      case "Y": lines.push(`circuit.y(${q[0]})`); break;
+      case "Z": lines.push(`circuit.z(${q[0]})`); break;
+      case "S": lines.push(`circuit.s(${q[0]})`); break;
+      case "SDG": lines.push(`circuit.si(${q[0]})  # S†`); break;
+      case "SX": lines.push(`circuit.v(${q[0]})  # √X`); break;
+      case "SXDG": lines.push(`circuit.vi(${q[0]})  # √X†`); break;
+      case "SY": lines.push(`circuit.ry(${q[0]}, np.pi/2)  # √Y up to global phase`); break;
+      case "T": lines.push(`circuit.t(${q[0]})`); break;
+      case "TDG": lines.push(`circuit.ti(${q[0]})  # T†`); break;
+      case "RX": lines.push(`circuit.rx(${q[0]}, ${pVal(op,"theta","py")})`); break;
+      case "RY": lines.push(`circuit.ry(${q[0]}, ${pVal(op,"theta","py")})`); break;
+      case "RZ": lines.push(`circuit.rz(${q[0]}, ${pVal(op,"theta","py")})`); break;
+      case "P":
+      case "U1": lines.push(`circuit.phaseshift(${q[0]}, ${pVal(op,"lambda","py")})`); break;
+      case "U2": lines.push(`circuit.u(${q[0]}, np.pi/2, ${pVal(op,"phi","py")}, ${pVal(op,"lambda","py")})  # U2`); break;
+      case "U3": lines.push(`circuit.u(${q[0]}, ${pVal(op,"theta","py")}, ${pVal(op,"phi","py")}, ${pVal(op,"lambda","py")})`); break;
+      case "CX": lines.push(`circuit.cnot(${qs})`); break;
+      case "CY": lines.push(`circuit.cy(${qs})`); break;
+      case "CZ": lines.push(`circuit.cz(${qs})`); break;
+      case "CH": lines.push(`circuit.h(${q[1]}, control=${q[0]})`); break;
+      case "CS": lines.push(`circuit.s(${q[1]}, control=${q[0]})`); break;
+      case "CSDG": lines.push(`circuit.si(${q[1]}, control=${q[0]})`); break;
+      case "CT": lines.push(`circuit.t(${q[1]}, control=${q[0]})`); break;
+      case "CSX": lines.push(`circuit.v(${q[1]}, control=${q[0]})`); break;
+      case "CRX": lines.push(`circuit.rx(${q[1]}, ${pVal(op,"theta","py")}, control=${q[0]})`); break;
+      case "CRY": lines.push(`circuit.ry(${q[1]}, ${pVal(op,"theta","py")}, control=${q[0]})`); break;
+      case "CRZ": lines.push(`circuit.rz(${q[1]}, ${pVal(op,"theta","py")}, control=${q[0]})`); break;
+      case "CP": lines.push(`circuit.cphaseshift(${qs}, ${pVal(op,"lambda","py")})`); break;
+      case "CU": lines.push(`circuit.u(${q[1]}, ${pVal(op,"theta","py")}, ${pVal(op,"phi","py")}, ${pVal(op,"lambda","py")}, control=${q[0]})`); break;
+      case "SWAP": lines.push(`circuit.swap(${qs})`); break;
+      case "SSWAP":
+        lines.push(`circuit.cnot(${q[1]}, ${q[0]}).v(${q[1]}, control=${q[0]}).cnot(${q[1]}, ${q[0]})  # √SWAP`);
+        break;
+      case "ISWAP": lines.push(`circuit.iswap(${qs})`); break;
+      case "ISWAPDG":
+        lines.push(`circuit.h(${q[1]}).cnot(${q[1]}, ${q[0]}).cnot(${q[0]}, ${q[1]}).h(${q[0]}).si(${q[1]}).si(${q[0]})  # iSWAP†`);
+        break;
+      case "DCX":
+        lines.push(`circuit.cnot(${q[0]}, ${q[1]}).cnot(${q[1]}, ${q[0]})  # DCX`);
+        break;
+      case "ECR": lines.push(`circuit.ecr(${qs})`); break;
+      case "RXX": lines.push(`circuit.xx(${qs}, ${pVal(op,"theta","py")})`); break;
+      case "RYY": lines.push(`circuit.yy(${qs}, ${pVal(op,"theta","py")})`); break;
+      case "RZZ": lines.push(`circuit.zz(${qs}, ${pVal(op,"theta","py")})`); break;
+      case "RZX":
+        lines.push(`circuit.h(${q[1]}).zz(${q[0]}, ${q[1]}, ${pVal(op,"theta","py")}).h(${q[1]})  # RZX`);
+        break;
+      case "CCX": lines.push(`circuit.ccnot(${qs})`); break;
+      case "CCZ": lines.push(`circuit.z(${q[2]}, control=[${q[0]}, ${q[1]}])  # CCZ`); break;
+      case "CSWAP": lines.push(`circuit.cswap(${qs})`); break;
+      case "C3X": lines.push(`circuit.x(${q[3]}, control=[${q.slice(0,3).join(", ")}])  # C3X`); break;
+      case "M": lines.push(`circuit.measure(${q[0]})`); break;
+      case "RESET": lines.push(`# Note: mid-circuit reset on q[${q[0]}] is device-dependent in Amazon Braket`); break;
+      case "BARRIER": lines.push("# --- barrier (use verbatim boxing on AWS QPUs if needed) ---"); break;
+    }
+  }
+
+  lines.push("");
+  lines.push("print(circuit)");
+  lines.push("");
+  lines.push("# Run locally (swap LocalSimulator() for AwsDevice(arn) to run on IonQ / Rigetti / IQM)");
+  lines.push("device = LocalSimulator()");
+  lines.push(`result = device.run(circuit, shots=${shots}).result()`);
+  lines.push("print(result.measurement_counts)");
+  return lines.join("\n");
+}
+
+/* ==================== 5. OPENQASM 2.0 ==================== */
 function generateQASM2(nQubits, operations) {
   const ops = sortedOps(operations);
   const used = new Set(ops.map(o => o.gate));
@@ -557,7 +647,7 @@ function escapeHtml(s) {
 function highlightCode(code, lang) {
   const escaped = escapeHtml(code);
   const rules = {
-    python: /(#[^\n]*)|(".*?"|'.*?')|\b(from|import|def|return|print|for|in|as)\b|\b(QuantumCircuit|StatevectorSampler|CSGate|CSdgGate|TGate|ZGate|SwapGate|iSwapGate|np|cirq|LineQubit|Circuit|MatrixGate|ZPowGate|CZPowGate|Simulator|complex)\b|\b(\d+(?:\.\d+)?j?)\b/g,
+    python: /(#[^\n]*)|(".*?"|'.*?')|\b(from|import|def|return|print|for|in|as)\b|\b(QuantumCircuit|StatevectorSampler|CSGate|CSdgGate|TGate|ZGate|SwapGate|iSwapGate|Circuit|LocalSimulator|AwsDevice|np|cirq|LineQubit|MatrixGate|ZPowGate|CZPowGate|Simulator|complex)\b|\b(\d+(?:\.\d+)?j?)\b/g,
     qsharp: /(\/\/[^\n]*)|(".*?")|\b(namespace|import|operation|use|mutable|set|return|is|Adj|Ctl|Double|Qubit|Unit|Result|Zero|One|size)\b|(@EntryPoint\(\))|\b(Controlled|Adjoint|PI|Reset|ResetAll|MResetEachZ|M|CNOT|CCNOT|SWAP|SqrtSwap|ISwap|DCX|ECR|Rxx|Ryy|Rzz|Rzx|SX|SXAdj|SY|U3|Rx|Ry|Rz|R1|H|X|Y|Z|S|T|I)\b|\b(\d+(?:\.\d+)?)\b/g,
     qasm: /(\/\/[^\n]*)|(".*?")|\b(OPENQASM|include|qreg|creg|qubit|bit|gate|measure|reset|barrier|ctrl|inv|pow)\b|\b(pi)\b|\b(\d+(?:\.\d+)?)\b/g
   };
@@ -588,5 +678,5 @@ function highlightCode(code, lang) {
 }
 
 if (typeof module !== "undefined") {
-  module.exports = { generateQiskit, generateCirq, generateQSharp, generateQASM2, generateQASM3 };
+  module.exports = { generateQiskit, generateCirq, generateQSharp, generateBraket, generateQASM2, generateQASM3 };
 }
