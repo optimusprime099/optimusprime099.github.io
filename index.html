@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en" data-theme="obsidian">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quantum Circuit Studio — Qiskit, Cirq, Q# &amp; OpenQASM</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- TOP NAVIGATION BAR -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="22" height="22" fill="none">
+          <circle cx="16" cy="16" r="12" stroke="currentColor" stroke-width="2" opacity="0.9"/>
+          <ellipse cx="16" cy="16" rx="12" ry="4.5" stroke="currentColor" stroke-width="1.4" opacity="0.6"/>
+          <line x1="16" y1="4" x2="16" y2="28" stroke="currentColor" stroke-width="1.4" opacity="0.45"/>
+          <line x1="16" y1="16" x2="23" y2="9" stroke="#00e5cc" stroke-width="2.4" stroke-linecap="round"/>
+          <circle cx="23" cy="9" r="2.2" fill="#00e5cc"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <div class="brand-title-row">
+          <span class="brand-name">Quantum Studio</span>
+          <span class="brand-badge">49 Gates · Multi-SDK</span>
+        </div>
+        <input id="circuitTitleInput" class="circuit-title-input" type="text" value="Bell State |Φ⁺⟩" title="Rename circuit" aria-label="Circuit name">
+      </div>
+    </div>
+
+    <div class="top-controls">
+      <div class="control-group">
+        <label class="sr-only" for="presetSelect">Load preset algorithm</label>
+        <select id="presetSelect" class="select-input" title="Load preset quantum algorithm">
+          <option value="">Presets…</option>
+        </select>
+      </div>
+
+      <div class="control-group icon-group">
+        <button id="undoBtn" class="btn icon-btn" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>↶</button>
+        <button id="redoBtn" class="btn icon-btn" title="Redo (Ctrl+Y)" aria-label="Redo" disabled>↷</button>
+      </div>
+
+      <div class="control-group">
+        <label class="sr-only" for="themeSelect">Theme</label>
+        <select id="themeSelect" class="select-input" title="Switch UI theme">
+          <option value="obsidian">Obsidian</option>
+          <option value="midnight">Midnight</option>
+          <option value="solaris">Solaris Light</option>
+          <option value="nordic">Nordic</option>
+          <option value="terminal">Terminal</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <label class="sr-only" for="shotsSelect">Shots</label>
+        <select id="shotsSelect" class="select-input" title="Measurement shots">
+          <option value="128">128 shots</option>
+          <option value="512">512 shots</option>
+          <option value="1024" selected>1024 shots</option>
+          <option value="4096">4096 shots</option>
+        </select>
+      </div>
+
+      <button id="clearBtn" class="btn ghost" title="Clear all gates">Clear</button>
+      <button id="runBtn" class="btn primary" title="Run simulation &amp; inspect state">
+        <span class="play-icon">▶</span> Run
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN 3-PANE WORKSPACE -->
+  <main class="workspace">
+    <!-- LEFT PANEL: GATE LIBRARY & INSPECTOR -->
+    <aside class="panel gates-panel">
+      <div class="panel-header">
+        <div>
+          <span class="eyebrow">Operator Library</span>
+          <h2>Quantum Gates</h2>
+        </div>
+        <span id="gateCountBadge" class="pill-count">49</span>
+      </div>
+
+      <div class="search-box">
+        <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="9" cy="9" r="6"/><line x1="13.5" y1="13.5" x2="17" y2="17" stroke-linecap="round"/>
+        </svg>
+        <input id="gateSearch" type="search" placeholder="Search gate (e.g. iswap, ccz, rx)…" autocomplete="off">
+      </div>
+
+      <div id="categoryTabs" class="category-tabs" role="tablist" aria-label="Gate categories"></div>
+
+      <div id="gateLibrary" class="gate-library" aria-label="Quantum gates palette"></div>
+
+      <!-- INSPECTOR CARD -->
+      <section class="inspector-card" aria-label="Gate inspector">
+        <div class="inspector-head">
+          <div id="inspectorBadge" class="inspector-badge color-blue">H</div>
+          <div class="inspector-meta">
+            <h3 id="inspectorName">Hadamard</h3>
+            <span id="inspectorSub">1-qubit · Pauli / Clifford</span>
+          </div>
+          <button id="deleteSelectedOpBtn" class="btn tiny danger hidden" title="Delete selected placed gate">Remove</button>
+        </div>
+        <p id="inspectorDesc" class="inspector-desc"></p>
+
+        <div id="inspectorParams" class="inspector-params"></div>
+
+        <div id="inspectorQubitControls" class="inspector-qubit-controls hidden"></div>
+
+        <div class="matrix-section">
+          <div class="matrix-head">
+            <span>Unitary Matrix</span>
+            <button id="matrixModeToggle" class="link-btn" title="Toggle symbolic/numeric matrix">Numeric</button>
+          </div>
+          <div id="matrixView" class="matrix-view"></div>
+        </div>
+      </section>
+    </aside>
+
+    <!-- CENTER PANEL: CIRCUIT COMPOSER -->
+    <section class="panel circuit-panel">
+      <div class="circuit-toolbar">
+        <div class="toolbar-left">
+          <button id="addQubitBtn" class="btn sm ghost" title="Add qubit wire">+ Qubit</button>
+          <button id="removeQubitBtn" class="btn sm ghost" title="Remove last qubit">− Qubit</button>
+          <span class="toolbar-sep"></span>
+          <button id="addColBtn" class="btn sm ghost" title="Add time column">+ Step</button>
+          <button id="removeColBtn" class="btn sm ghost" title="Remove last column">− Step</button>
+        </div>
+        <div class="toolbar-right">
+          <button id="measureAllBtn" class="btn sm ghost" title="Add measurement gates to all qubits">Measure All</button>
+          <button id="compactBtn" class="btn sm ghost" title="Remove empty columns">Compact</button>
+          <button id="exportJsonBtn" class="btn sm ghost" title="Export circuit as JSON">Export</button>
+          <button id="importJsonBtn" class="btn sm ghost" title="Import circuit JSON">Import</button>
+          <input id="importFileInput" type="file" accept=".json" hidden>
+        </div>
+      </div>
+
+      <div id="placementHint" class="placement-hint">
+        <span class="hint-dot"></span>
+        <span id="placementHintText">Drag any gate onto a wire, or click a cell to place the selected gate.</span>
+        <button id="cancelPendingBtn" class="btn tiny ghost hidden">Cancel (Esc)</button>
+      </div>
+
+      <div class="circuit-scroll" id="circuitScroll">
+        <div id="circuitGrid" class="circuit-grid"></div>
+      </div>
+
+      <footer class="circuit-statusbar">
+        <div class="metrics-strip">
+          <span class="metric">Qubits <strong id="metricQubits">2</strong></span>
+          <span class="metric">Depth <strong id="metricDepth">3</strong></span>
+          <span class="metric">Gates <strong id="metricGates">4</strong></span>
+          <span class="metric">2Q+ <strong id="metricTwoPlus">1</strong></span>
+          <span class="metric">T-count <strong id="metricTCount">0</strong></span>
+          <span class="metric" id="metricEntangleWrap">State <strong id="metricEntangle">Entangled</strong></span>
+        </div>
+        <div class="status-msg">
+          <span class="status-dot"></span>
+          <span id="circuitStatus">Ready</span>
+        </div>
+      </footer>
+    </section>
+
+    <!-- RIGHT PANEL: MULTI-SDK CODEGEN & SIMULATION -->
+    <aside class="panel output-panel">
+      <div class="output-tabs" role="tablist">
+        <button class="output-tab active" data-out-tab="code" role="tab">Code</button>
+        <button class="output-tab" data-out-tab="state" role="tab">State &amp; Bloch</button>
+        <button class="output-tab" data-out-tab="hist" role="tab">Histogram</button>
+      </div>
+
+      <!-- CODE TAB -->
+      <div id="outTab-code" class="out-pane active">
+        <div class="sdk-switcher" role="tablist" aria-label="Target quantum framework">
+          <button class="sdk-pill active" data-sdk="qiskit">Qiskit</button>
+          <button class="sdk-pill" data-sdk="cirq">Cirq</button>
+          <button class="sdk-pill" data-sdk="qsharp">Q#</button>
+          <button class="sdk-pill" data-sdk="qasm2">QASM 2</button>
+          <button class="sdk-pill" data-sdk="qasm3">QASM 3</button>
+        </div>
+
+        <div class="code-toolbar">
+          <div class="code-meta">
+            <span id="codeLangLabel" class="lang-dot">Python · Qiskit 1.x/2.x</span>
+          </div>
+          <div class="code-actions">
+            <button id="copyCodeBtn" class="btn tiny ghost" title="Copy code">Copy</button>
+            <button id="downloadCodeBtn" class="btn tiny ghost" title="Download source file">Download</button>
+          </div>
+        </div>
+
+        <div class="code-viewport">
+          <div id="codeLineNumbers" class="line-numbers" aria-hidden="true"></div>
+          <pre id="codeBlock" class="code-block"><code></code></pre>
+        </div>
+      </div>
+
+      <!-- STATE & BLOCH TAB -->
+      <div id="outTab-state" class="out-pane">
+        <div class="pane-toolbar">
+          <label class="toggle-chip">
+            <input id="lsbToggle" type="checkbox">
+            <span>LSB order (Qiskit)</span>
+          </label>
+          <label class="toggle-chip">
+            <input id="hideZeroToggle" type="checkbox" checked>
+            <span>Hide zero amps</span>
+          </label>
+        </div>
+
+        <div class="state-summary">
+          <div><span>Qubits</span><strong id="stateQubits">2</strong></div>
+          <div><span>Hilbert dim</span><strong id="stateDim">4</strong></div>
+          <div><span>Nonzero</span><strong id="stateNonzero">2</strong></div>
+          <div><span>Norm</span><strong id="stateNorm">1.000</strong></div>
+        </div>
+
+        <h4 class="subhead">Reduced Bloch Spheres</h4>
+        <div id="blochGrid" class="bloch-grid"></div>
+
+        <h4 class="subhead">Statevector Amplitudes</h4>
+        <div id="stateVectorList" class="state-list"></div>
+      </div>
+
+      <!-- HISTOGRAM TAB -->
+      <div id="outTab-hist" class="out-pane">
+        <div class="pane-toolbar">
+          <span id="histSubtitle" class="hist-subtitle">Ideal vs sampled (1024 shots)</span>
+          <button id="resampleBtn" class="btn tiny primary">Re-sample</button>
+        </div>
+
+        <div class="hist-legend">
+          <span><i class="swatch ideal"></i> Ideal probability</span>
+          <span><i class="swatch sampled"></i> Sampled counts</span>
+        </div>
+
+        <div id="histogramList" class="histogram-list"></div>
+
+        <div id="histResetNotice" class="info-note hidden">
+          This circuit contains a <strong>Reset</strong> operation; amplitudes show one stochastic collapse trajectory.
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="gates.js"></script>
+  <script src="simulator.js"></script>
+  <script src="codegen.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
