@@ -27,7 +27,8 @@ Live, syntax-highlighted code with line numbers, **Copy**, and **Download** (`.p
 ### Interactive Composer & Visualizers
 - **Drag-and-drop & click-to-place** editing with move, flip-qubits (`q0 ↔ q1`), inline parameter sliders, numeric inputs, and `π`-fraction preset chips
 - **Undo / Redo** (`Ctrl+Z` / `Ctrl+Y`), keyboard shortcuts (`Esc`, `Delete`), `Measure All`, `Compact`, and **JSON Export / Import**
-- **13 Preset Algorithms:** Bell `|Φ⁺⟩`, Bell `|Ψ⁻⟩`, 4-Qubit GHZ, Uniform Superposition, Grover Search `|11⟩`, 3-Qubit QFT, Bernstein-Vazirani `101`, Deutsch-Jozsa, Phase Kickback, Swap Test, Quantum Teleportation, Ising/QAOA Layer, and Toffoli/`C3X` Logic
+- **43 Preset Circuits (39 Rotation-Free):** Grouped across **Foundations & 2Q** (`SWAP`, `SWAP via 3 CNOTs`, 4 Bell states, Interference `H·H` vs `H·Z·H`), **Quantum Communications** (Teleportation `|1⟩`/`|+⟩`, Superdense Coding `00–11`, Entanglement Swapping, GHZ), **Cryptography & QKD** (`BB84` clean & Eve detected, `E91`, `B92`, Secret Sharing, Shor period-2 demo, LWE noisy parity toy), **Quantum Dots & Spin Qubits** (Singlet `|S⟩`, Triplet `|T₀⟩`, `√SWAP` entangler, `√SWAP²=SWAP`, Pauli Spin Blockade readout, 3-dot CZ chain), **Classic Algorithms & QEC** (Grover 2q/3q, BV, DJ, 3q Bit-Flip QEC), and **Advanced (With Rotations)** (QFT, Swap Test, Teleport `RY+T`, QAOA)
+- **Built-in Documentation & Guides (`Docs` modal + contextual links):** Complete reference docs for **all 49 gates**, **all 43 presets**, and **8 deep-dive concept guides** (Amplitudes/Phase/Interference, Dirac/Bloch, Entanglement, 2Q Workshop, Quantum Dots & Hardware, Quantum Communications, Quantum & Post-Quantum Cryptography with Shor/LWE/ML-KEM/ML-DSA/TLS 1.3, and Noise/Decoherence/Scaling)
 - **Statevector & Bloch Spheres:** Live marginal `P(|1⟩)` indicators on each wire, reduced single-qubit Bloch spheres with vector radius `|r|` and purity `P`, amplitude list with phase wheels, and **MSB / LSB (Qiskit)** bit-order toggle
 - **Histogram:** Ideal probabilities vs sampled measurement counts (`128` / `512` / `1024` / `4096` shots) with re-sampling
 - **5 UI Themes:** `Obsidian`, `Midnight`, `Solaris Light`, `Nordic`, and `Terminal` (persisted in `localStorage`)
@@ -42,7 +43,8 @@ Live, syntax-highlighted code with line numbers, **Copy**, and **Download** (`.p
 ├── gates.js        # Gate definitions, categories & preset algorithms
 ├── simulator.js    # Exact statevector simulator, Bloch spheres & metrics
 ├── codegen.js      # Qiskit, Cirq, Q#, OpenQASM 2/3 generators & highlighter
-└── app.js          # Drag-and-drop controller, history & SVG visualizers
+├── docs.js         # Complete docs for 49 gates, 43 presets & 8 concept guides
+└── app.js          # Drag-and-drop controller, history, docs modal & SVG visualizers
 ```
 
 ---

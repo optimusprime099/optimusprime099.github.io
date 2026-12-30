@@ -65,6 +65,7 @@
         </select>
       </div>
 
+      <button id="docsBtn" class="btn ghost" title="Open documentation, gate reference &amp; concept guides">Docs</button>
       <button id="clearBtn" class="btn ghost" title="Clear all gates">Clear</button>
       <button id="runBtn" class="btn primary" title="Run simulation &amp; inspect state">
         <span class="play-icon">▶</span> Run
@@ -103,6 +104,7 @@
             <h3 id="inspectorName">Hadamard</h3>
             <span id="inspectorSub">1-qubit · Pauli / Clifford</span>
           </div>
+          <button id="gateDocBtn" class="link-btn" title="Read complete documentation for this gate">Docs ↗</button>
           <button id="deleteSelectedOpBtn" class="btn tiny danger hidden" title="Delete selected placed gate">Remove</button>
         </div>
         <p id="inspectorDesc" class="inspector-desc"></p>
@@ -143,6 +145,7 @@
       <div id="placementHint" class="placement-hint">
         <span class="hint-dot"></span>
         <span id="placementHintText">Drag any gate onto a wire, or click a cell to place the selected gate.</span>
+        <button id="circuitDocBtn" class="link-btn" title="Read complete guide for the current preset circuit">ℹ About this circuit</button>
         <button id="cancelPendingBtn" class="btn tiny ghost hidden">Cancel (Esc)</button>
       </div>
 
@@ -248,11 +251,33 @@
     </aside>
   </main>
 
+  <!-- DOCUMENTATION & GUIDES MODAL -->
+  <div id="docsModal" class="docs-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="docsModalTitle">
+    <div class="docs-modal">
+      <div class="docs-modal-header">
+        <div>
+          <span class="eyebrow">Quantum Knowledge Base</span>
+          <h2 id="docsModalTitle">Documentation, Gates &amp; Guides</h2>
+        </div>
+        <div class="docs-modal-tabs" role="tablist">
+          <button class="docs-tab active" data-doc-tab="preset" role="tab">Current Circuit</button>
+          <button class="docs-tab" data-doc-tab="gate" role="tab">Selected Gate</button>
+          <button class="docs-tab" data-doc-tab="guides" role="tab">Concept Guides</button>
+          <button class="docs-tab" data-doc-tab="all-presets" role="tab">All Presets</button>
+          <button class="docs-tab" data-doc-tab="all-gates" role="tab">All Gates</button>
+        </div>
+        <button id="closeDocsBtn" class="btn icon-btn" title="Close documentation (Esc)" aria-label="Close">×</button>
+      </div>
+      <div class="docs-modal-body" id="docsModalBody"></div>
+    </div>
+  </div>
+
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script src="gates.js"></script>
   <script src="simulator.js"></script>
   <script src="codegen.js"></script>
+  <script src="docs.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

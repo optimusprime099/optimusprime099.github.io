@@ -10,6 +10,11 @@ const SDK_META = {
 
 const appState = {
   title: "Bell State |Φ⁺⟩",
+  activePresetId: "bell_phi_plus",
+  activeDocTab: "preset",
+  activeGuideId: "interference",
+  docGateFocus: null,
+  docPresetFocus: null,
   qubits: 2,
   columns: 8,
   operations: [],
@@ -886,6 +891,7 @@ function loadPreset(id) {
   const preset = PRESET_CIRCUITS.find(p => p.id === id);
   if (!preset) return;
   appState.title = preset.name;
+  appState.activePresetId = preset.id;
   appState.qubits = preset.qubits;
   appState.columns = Math.max(preset.columns, 8);
   appState.operations = preset.ops.map(o => ({
@@ -906,11 +912,268 @@ function loadPreset(id) {
 
 function populatePresets() {
   const sel = document.getElementById("presetSelect");
-  PRESET_CIRCUITS.forEach(p => {
-    const opt = document.createElement("option");
-    opt.value = p.id;
-    opt.textContent = `${p.name} (${p.qubits}q)`;
-    sel.appendChild(opt);
+  sel.innerHTML = `<option value="">Presets (43 circuits)…</option>`;
+  PRESET_CATEGORIES.forEach(cat => {
+    const group = document.createElement("optgroup");
+    group.label = cat.label;
+    PRESET_CIRCUITS.filter(p => p.category === cat.id).forEach(p => {
+      const opt = document.createElement("option");
+      opt.value = p.id;
+      opt.textContent = `${p.name} (${p.qubits}q)`;
+      group.appendChild(opt);
+    });
+    if (group.children.length) sel.appendChild(group);
+  });
+}
+
+/* ==================== DOCUMENTATION MODAL & HELP SYSTEM ==================== */
+function renderLinksHtml(links = []) {
+  if (!links.length) return "";
+  return `<div class="doc-links">${links.map(l =>
+    `<a href="${l.url}" target="_blank" rel="noopener noreferrer">${escapeHtml(l.label)} ↗</a>`
+  ).join("")}</div>`;
+}
+
+function openDocs(tab = "preset", focusId = null) {
+  appState.activeDocTab = tab;
+  if (tab === "gate") appState.docGateFocus = focusId || getSelectedOp()?.gate || appState.selectedGate;
+  if (tab === "preset") appState.docPresetFocus = focusId || appState.activePresetId;
+  if (tab === "guides" && focusId) appState.activeGuideId = focusId;
+  document.getElementById("docsModal").classList.remove("hidden");
+  renderDocsModal();
+}
+
+function closeDocs() {
+  document.getElementById("docsModal").classList.add("hidden");
+}
+
+function renderGateDocDetail(gateKey) {
+  const def = GATE_DEFS[gateKey];
+  const doc = GATE_DOCS[gateKey];
+  if (!def || !doc) return `<p>No documentation available for ${gateKey}.</p>`;
+  const mat = def.matrix;
+  const cols = mat[0].length;
+  return `
+    <div class="doc-badges">
+      <span class="doc-badge color-${def.color}" style="background:var(--g-bg);border-color:var(--g-bd);color:var(--g-fg);">${def.label}</span>
+      <span class="doc-badge">${def.qubits}-qubit gate</span>
+      <span class="doc-badge">${GATE_CATEGORIES.find(c => c.id === def.category)?.label || def.category}</span>
+      ${def.params ? `<span class="doc-badge amber">Parameterized</span>` : `<span class="doc-badge green">Fixed / Non-parametric</span>`}
+    </div>
+    <h3>${escapeHtml(def.name)} (${escapeHtml(def.label)})</h3>
+    <p class="doc-callout">${escapeHtml(doc.plain)}</p>
+
+    <h4>Action on Basis States</h4>
+    <div class="doc-formula">${doc.basis.map(escapeHtml).join("  &nbsp;|&nbsp;  ")}</div>
+
+    <h4>Matrix Representation</h4>
+    <div class="matrix-view cols-${cols}" style="max-width:${cols === 4 ? "420px" : "260px"};margin-bottom:12px;">
+      ${mat.flat().map(v => `<div class="matrix-cell">${escapeHtml(v)}</div>`).join("")}
+    </div>
+
+    <h4>Key Identities &amp; Rules</h4>
+    <ul>${doc.identities.map(i => `<li><code>${escapeHtml(i)}</code></li>`).join("")}</ul>
+
+    <h4>Physical / Hardware Implementation</h4>
+    <p>${escapeHtml(doc.hardware)}</p>
+
+    <h4>Common Use Cases</h4>
+    <ul>${doc.uses.map(u => `<li>${escapeHtml(u)}</li>`).join("")}</ul>
+
+    <p style="margin-top:12px;">
+      <button class="btn sm primary" data-select-gate="${gateKey}">Select ${escapeHtml(def.label)} in Palette</button>
+    </p>
+    ${renderLinksHtml(doc.links)}
+  `;
+}
+
+function renderPresetDocDetail(presetId) {
+  const preset = PRESET_CIRCUITS.find(p => p.id === presetId);
+  const doc = preset ? PRESET_DOCS[preset.id] : null;
+  if (!preset || !doc) {
+    const usedGates = [...new Set(appState.operations.map(o => o.gate))];
+    return `
+      <h3>Custom Circuit: ${escapeHtml(appState.title)}</h3>
+      <p>You have a custom or modified circuit with <strong>${appState.qubits} qubits</strong> and <strong>${appState.operations.length} operations</strong>. Click any gate below to inspect its complete reference doc:</p>
+      <div class="doc-links" style="border-top:0;margin-top:6px;">
+        ${usedGates.length ? usedGates.map(g =>
+          `<button class="btn sm ghost" data-open-gate-doc="${g}">${GATE_DEFS[g].label} — ${GATE_DEFS[g].name}</button>`
+        ).join("") : `<span style="color:var(--muted);">No gates placed yet.</span>`}
+      </div>
+      <h4>Explore Preset Circuits &amp; Guides</h4>
+      <p>
+        <button class="btn sm primary" data-doc-jump="all-presets">Browse All 43 Presets</button>
+        <button class="btn sm ghost" data-doc-jump="guides">Read Concept Guides (QKD, Lattices, Quantum Dots)</button>
+      </p>
+    `;
+  }
+
+  const catLabel = PRESET_CATEGORIES.find(c => c.id === preset.category)?.label || preset.category;
+  const usedGates = [...new Set(preset.ops.map(o => o.gate))];
+  const guideHint = preset.category === "qdots" ? "quantum_dots"
+    : preset.category === "comms" ? "comms"
+    : preset.category === "crypto" ? "cryptography"
+    : preset.category === "foundations" ? "two_qubit_workshop"
+    : "interference";
+
+  return `
+    <div class="doc-badges">
+      <span class="doc-badge">${catLabel}</span>
+      <span class="doc-badge">${preset.qubits} qubits</span>
+      <span class="doc-badge">${preset.ops.filter(o => o.gate !== "BARRIER").length} gates</span>
+      ${preset.rotationFree ? `<span class="doc-badge green">✓ No Rotational Gates</span>` : `<span class="doc-badge amber">Uses Rotations / Phase</span>`}
+    </div>
+    <h3>${escapeHtml(preset.name)}</h3>
+    <p class="doc-callout">${escapeHtml(doc.summary)}</p>
+
+    <h4>Step-by-Step Walkthrough</h4>
+    <ol>${doc.steps.map(s => `<li>${escapeHtml(s)}</li>`).join("")}</ol>
+
+    <h4>Key Insight</h4>
+    <p>${escapeHtml(doc.insight)}</p>
+
+    <h4>Gates Used in This Circuit (click for full docs)</h4>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;">
+      ${usedGates.map(g =>
+        `<button class="btn tiny ghost" data-open-gate-doc="${g}">${GATE_DEFS[g].label} · ${GATE_DEFS[g].name}</button>`
+      ).join("")}
+    </div>
+
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      ${preset.id !== appState.activePresetId ? `<button class="btn sm primary" data-load-preset="${preset.id}">▶ Load This Circuit</button>` : ""}
+      <button class="btn sm ghost" data-open-guide="${guideHint}">Read Deep-Dive Concept Guide →</button>
+    </div>
+    ${renderLinksHtml(doc.links)}
+  `;
+}
+
+function renderDocsModal() {
+  document.querySelectorAll(".docs-tab").forEach(t => {
+    t.classList.toggle("active", t.dataset.docTab === appState.activeDocTab);
+  });
+  const body = document.getElementById("docsModalBody");
+  const tab = appState.activeDocTab;
+
+  if (tab === "preset") {
+    body.innerHTML = renderPresetDocDetail(appState.docPresetFocus || appState.activePresetId);
+  } else if (tab === "gate") {
+    const key = appState.docGateFocus || getSelectedOp()?.gate || appState.selectedGate;
+    body.innerHTML = renderGateDocDetail(key);
+  } else if (tab === "guides") {
+    const active = CONCEPT_GUIDES.find(g => g.id === appState.activeGuideId) || CONCEPT_GUIDES[0];
+    body.innerHTML = `
+      <div class="guides-layout">
+        <nav class="guides-nav" aria-label="Concept guide topics">
+          ${CONCEPT_GUIDES.map(g => `
+            <button class="guide-nav-item ${g.id === active.id ? "active" : ""}" data-select-guide="${g.id}">
+              <small>${escapeHtml(g.tag)}</small>
+              <strong>${escapeHtml(g.title)}</strong>
+            </button>
+          `).join("")}
+        </nav>
+        <article class="guide-article">${active.html}</article>
+      </div>
+    `;
+  } else if (tab === "all-presets") {
+    body.innerHTML = `
+      <div class="docs-search-row">
+        <input id="docPresetSearch" type="search" placeholder="Search 43 presets (e.g. bb84, quantum dot, swap, teleport, grover)…">
+      </div>
+      <div id="docPresetList"></div>
+    `;
+    const renderList = (q = "") => {
+      const ql = q.trim().toLowerCase();
+      document.getElementById("docPresetList").innerHTML = PRESET_CATEGORIES.map(cat => {
+        const items = PRESET_CIRCUITS.filter(p =>
+          p.category === cat.id && (!ql || p.name.toLowerCase().includes(ql) || p.desc.toLowerCase().includes(ql) || cat.label.toLowerCase().includes(ql))
+        );
+        if (!items.length) return "";
+        return `
+          <h4>${escapeHtml(cat.label)}</h4>
+          <div class="docs-dir-grid">
+            ${items.map(p => `
+              <div class="docs-dir-card">
+                <div class="docs-dir-card-head">
+                  <strong>${escapeHtml(p.name)}</strong>
+                  <span class="doc-badge ${p.rotationFree ? "green" : "amber"}">${p.qubits}q</span>
+                </div>
+                <p>${escapeHtml(p.desc)}</p>
+                <div class="docs-dir-actions">
+                  <button class="btn tiny primary" data-load-preset="${p.id}">▶ Load</button>
+                  <button class="btn tiny ghost" data-open-preset-doc="${p.id}">Read Guide</button>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        `;
+      }).join("");
+    };
+    renderList();
+    document.getElementById("docPresetSearch").addEventListener("input", e => renderList(e.target.value));
+  } else if (tab === "all-gates") {
+    body.innerHTML = `
+      <div class="docs-search-row">
+        <input id="docGateSearch" type="search" placeholder="Search all 49 gates (e.g. sswap, iswap, ccz, ecr, h, cx)…">
+      </div>
+      <div id="docGateGrid" class="docs-gate-grid"></div>
+    `;
+    const renderGrid = (q = "") => {
+      const ql = q.trim().toLowerCase();
+      document.getElementById("docGateGrid").innerHTML = GATE_ORDER.filter(k => {
+        const d = GATE_DEFS[k];
+        return !ql || k.toLowerCase().includes(ql) || d.label.toLowerCase().includes(ql) || d.name.toLowerCase().includes(ql) || d.desc.toLowerCase().includes(ql);
+      }).map(k => {
+        const d = GATE_DEFS[k];
+        return `
+          <div class="docs-gate-card color-${d.color}" data-open-gate-doc="${k}">
+            <div class="docs-gate-card-head">
+              <div class="docs-gate-sym">${escapeHtml(d.label)}</div>
+              <div>
+                <strong style="display:block;font-size:11.5px;color:var(--text);">${escapeHtml(d.name)}</strong>
+                <span style="font-size:9.5px;color:var(--muted);">${d.qubits}q · ${d.category}</span>
+              </div>
+            </div>
+            <p>${escapeHtml(d.desc)}</p>
+          </div>
+        `;
+      }).join("");
+    };
+    renderGrid();
+    document.getElementById("docGateSearch").addEventListener("input", e => renderGrid(e.target.value));
+  }
+
+  // Bind delegated interactive actions inside modal
+  body.querySelectorAll("[data-load-preset]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      loadPreset(btn.dataset.loadPreset);
+      closeDocs();
+      showToast(`Loaded ${PRESET_CIRCUITS.find(p => p.id === btn.dataset.loadPreset)?.name || "preset"}`);
+    });
+  });
+  body.querySelectorAll("[data-open-gate-doc]").forEach(btn => {
+    btn.addEventListener("click", () => openDocs("gate", btn.dataset.openGateDoc));
+  });
+  body.querySelectorAll("[data-open-preset-doc]").forEach(btn => {
+    btn.addEventListener("click", () => openDocs("preset", btn.dataset.openPresetDoc));
+  });
+  body.querySelectorAll("[data-select-guide], [data-open-guide]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      appState.activeGuideId = btn.dataset.selectGuide || btn.dataset.openGuide;
+      openDocs("guides", appState.activeGuideId);
+    });
+  });
+  body.querySelectorAll("[data-doc-jump]").forEach(btn => {
+    btn.addEventListener("click", () => openDocs(btn.dataset.docJump));
+  });
+  body.querySelectorAll("[data-select-gate]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      appState.selectedOpId = null;
+      appState.selectedGate = btn.dataset.selectGate;
+      renderGateLibrary();
+      renderInspector();
+      closeDocs();
+      showToast(`Selected ${GATE_DEFS[btn.dataset.selectGate].name}`);
+    });
   });
 }
 
@@ -1153,10 +1416,26 @@ function bindEvents() {
     showToast(`Re-sampled ${appState.shots} shots`);
   });
 
+  // Docs modal triggers
+  document.getElementById("docsBtn").addEventListener("click", () => openDocs("guides"));
+  document.getElementById("gateDocBtn").addEventListener("click", () => openDocs("gate", getSelectedOp()?.gate || appState.selectedGate));
+  document.getElementById("circuitDocBtn").addEventListener("click", () => openDocs("preset", appState.activePresetId));
+  document.getElementById("closeDocsBtn").addEventListener("click", closeDocs);
+  document.getElementById("docsModal").addEventListener("click", e => {
+    if (e.target.id === "docsModal") closeDocs();
+  });
+  document.querySelectorAll(".docs-tab").forEach(tab => {
+    tab.addEventListener("click", () => openDocs(tab.dataset.docTab));
+  });
+
   // Keyboard shortcuts
   document.addEventListener("keydown", e => {
     if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
     if (e.key === "Escape") {
+      if (!document.getElementById("docsModal").classList.contains("hidden")) {
+        closeDocs();
+        return;
+      }
       appState.pending = [];
       appState.pendingColumn = null;
       appState.selectedOpId = null;
