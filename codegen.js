@@ -1,4 +1,4 @@
-/* Multi-Framework Quantum Code Generators: Qiskit, Cirq, Q#, Amazon Braket, OpenQASM 2.0 & 3.0 */
+/* Multi-Framework Quantum Code Generators: Qiskit, Cirq, Q#, Amazon Braket, Quantinuum Guppy, OpenQASM 2.0 & 3.0 */
 
 function sortedOps(operations) {
   return [...operations].sort((a, b) => a.column - b.column || (a.order || 0) - (b.order || 0));
@@ -471,7 +471,253 @@ function generateBraket(nQubits, operations, shots = 1024) {
   return lines.join("\n");
 }
 
-/* ==================== 5. OPENQASM 2.0 ==================== */
+/* ==================== 5. QUANTINUUM GUPPY (Python) ==================== */
+function _guppyAngle(op, key, fallback = 0) {
+  const rad = getParamVal(op, key, fallback);
+  const guppyPiMap = [
+    [0, "angle(0.0)"],
+    [Math.PI / 8, "pi / 8"],
+    [-Math.PI / 8, "-pi / 8"],
+    [Math.PI / 6, "pi / 6"],
+    [-Math.PI / 6, "-pi / 6"],
+    [Math.PI / 4, "pi / 4"],
+    [-Math.PI / 4, "-pi / 4"],
+    [Math.PI / 3, "pi / 3"],
+    [-Math.PI / 3, "-pi / 3"],
+    [Math.PI / 2, "pi / 2"],
+    [-Math.PI / 2, "-pi / 2"],
+    [2 * Math.PI / 3, "2 * pi / 3"],
+    [-2 * Math.PI / 3, "-2 * pi / 3"],
+    [3 * Math.PI / 4, "3 * pi / 4"],
+    [-3 * Math.PI / 4, "-3 * pi / 4"],
+    [Math.PI, "pi"],
+    [-Math.PI, "-pi"],
+    [3 * Math.PI / 2, "3 * pi / 2"],
+    [-3 * Math.PI / 2, "-3 * pi / 2"],
+    [2 * Math.PI, "2 * pi"],
+    [-2 * Math.PI, "-2 * pi"]
+  ];
+  for (const [val, expr] of guppyPiMap) {
+    if (Math.abs(rad - val) < 1e-4) return expr;
+  }
+  const halfturns = rad / Math.PI;
+  return `angle(${Number(halfturns.toFixed(6))})`;
+}
+
+function generateGuppy(nQubits, operations, shots = 1024) {
+  const ops = sortedOps(operations);
+  const used = new Set(ops.map(o => o.gate));
+  const needsAngle = ops.some(o => GATE_DEFS[o.gate]?.params)
+    || ["SY","SSWAP","CS","CSDG","CT","CSX","RXX","RYY","ECR","ISWAP","ISWAPDG"].some(g => used.has(g));
+
+  const qImports = new Set(["qubit", "measure"]);
+  if (used.has("H") || used.has("SX") || used.has("SXDG") || used.has("CSX") || used.has("SSWAP")
+      || used.has("ISWAP") || used.has("ISWAPDG") || used.has("CRX") || used.has("RXX")
+      || used.has("RZX") || used.has("ECR") || used.has("CCZ")) qImports.add("h");
+  if (used.has("X") || used.has("ECR")) qImports.add("x");
+  if (used.has("Y")) qImports.add("y");
+  if (used.has("Z")) qImports.add("z");
+  if (used.has("S") || used.has("SX") || used.has("ISWAP")) qImports.add("s");
+  if (used.has("SDG") || used.has("SXDG") || used.has("ISWAPDG")) qImports.add("sdg");
+  if (used.has("T")) qImports.add("t");
+  if (used.has("TDG")) qImports.add("tdg");
+  if (used.has("RX") || used.has("RYY")) qImports.add("rx");
+  if (used.has("RY") || used.has("SY") || used.has("U2") || used.has("U3") || used.has("CRY") || used.has("CU")) qImports.add("ry");
+  if (used.has("RZ") || used.has("P") || used.has("U1") || used.has("U2") || used.has("U3")
+      || used.has("CP") || used.has("CS") || used.has("CSDG") || used.has("CT") || used.has("CSX")
+      || used.has("SSWAP") || used.has("RXX") || used.has("RYY") || used.has("RZZ") || used.has("RZX")
+      || used.has("ECR") || used.has("CU")) qImports.add("rz");
+  if (used.has("CX") || used.has("SWAP") || used.has("CP") || used.has("CS") || used.has("CSDG")
+      || used.has("CT") || used.has("CSX") || used.has("CRY") || used.has("CU") || used.has("SSWAP")
+      || used.has("ISWAP") || used.has("ISWAPDG") || used.has("DCX") || used.has("RXX")
+      || used.has("RYY") || used.has("RZZ") || used.has("RZX") || used.has("ECR") || used.has("CSWAP")) qImports.add("cx");
+  if (used.has("CY")) qImports.add("cy");
+  if (used.has("CZ")) qImports.add("cz");
+  if (used.has("CH")) qImports.add("ch");
+  if (used.has("CRZ") || used.has("CRX")) qImports.add("crz");
+  if (used.has("CCX") || used.has("CCZ") || used.has("CSWAP") || used.has("C3X")) qImports.add("toffoli");
+  if (used.has("RESET")) qImports.add("reset");
+
+  const lines = [
+    "from guppylang import guppy",
+    "from guppylang.std.builtins import result"
+  ];
+  if (needsAngle) lines.push("from guppylang.std.angles import angle, pi");
+  lines.push(`from guppylang.std.quantum import ${[...qImports].sort().join(", ")}`);
+  lines.push("");
+
+  // Inject minimal @guppy helper functions only when referenced
+  const helper = (cond, body) => { if (cond) { lines.push(...body, ""); } };
+  const needRzz = used.has("RZZ") || used.has("RXX") || used.has("RYY") || used.has("RZX") || used.has("ECR");
+  const needRzx = used.has("RZX") || used.has("ECR");
+  const needCp = used.has("CP") || used.has("CS") || used.has("CSDG") || used.has("CT") || used.has("CSX") || used.has("SSWAP");
+
+  helper(used.has("SX"), [
+    "@guppy",
+    "def sx(q: qubit) -> None:",
+    "    h(q); s(q); h(q)"
+  ]);
+  helper(used.has("SXDG"), [
+    "@guppy",
+    "def sxdg(q: qubit) -> None:",
+    "    h(q); sdg(q); h(q)"
+  ]);
+  helper(used.has("U2") || used.has("U3"), [
+    "@guppy",
+    "def u3(q: qubit, theta: angle, phi: angle, lam: angle) -> None:",
+    "    rz(q, lam); ry(q, theta); rz(q, phi)"
+  ]);
+  helper(needCp, [
+    "@guppy",
+    "def cp(ctrl: qubit, tgt: qubit, lam: angle) -> None:",
+    "    rz(ctrl, lam / 2); rz(tgt, lam / 2)",
+    "    cx(ctrl, tgt); rz(tgt, -lam / 2); cx(ctrl, tgt)"
+  ]);
+  helper(used.has("CU"), [
+    "@guppy",
+    "def cu(ctrl: qubit, tgt: qubit, theta: angle, phi: angle, lam: angle) -> None:",
+    "    rz(tgt, (lam - phi) / 2)",
+    "    cx(ctrl, tgt)",
+    "    rz(tgt, -(phi + lam) / 2); ry(tgt, -theta / 2)",
+    "    cx(ctrl, tgt)",
+    "    ry(tgt, theta / 2); rz(tgt, phi)"
+  ]);
+  helper(used.has("SWAP"), [
+    "@guppy",
+    "def swap(a: qubit, b: qubit) -> None:",
+    "    cx(a, b); cx(b, a); cx(a, b)"
+  ]);
+  helper(used.has("SSWAP"), [
+    "@guppy",
+    "def sswap(a: qubit, b: qubit) -> None:",
+    "    cx(b, a); h(b); cp(a, b, pi / 2); h(b); cx(b, a)"
+  ]);
+  helper(used.has("ISWAP"), [
+    "@guppy",
+    "def iswap(a: qubit, b: qubit) -> None:",
+    "    s(a); s(b); h(a); cx(a, b); cx(b, a); h(b)"
+  ]);
+  helper(used.has("ISWAPDG"), [
+    "@guppy",
+    "def iswapdg(a: qubit, b: qubit) -> None:",
+    "    h(b); cx(b, a); cx(a, b); h(a); sdg(b); sdg(a)"
+  ]);
+  helper(needRzz, [
+    "@guppy",
+    "def rzz(a: qubit, b: qubit, theta: angle) -> None:",
+    "    cx(a, b); rz(b, theta); cx(a, b)"
+  ]);
+  helper(needRzx, [
+    "@guppy",
+    "def rzx(a: qubit, b: qubit, theta: angle) -> None:",
+    "    h(b); rzz(a, b, theta); h(b)"
+  ]);
+  helper(used.has("ECR"), [
+    "@guppy",
+    "def ecr(a: qubit, b: qubit) -> None:",
+    "    rzx(a, b, pi / 4); x(a); rzx(a, b, -pi / 4)"
+  ]);
+  helper(used.has("C3X"), [
+    "@guppy",
+    "def c3x(c0: qubit, c1: qubit, c2: qubit, tgt: qubit) -> None:",
+    "    anc = qubit()",
+    "    toffoli(c0, c1, anc)",
+    "    toffoli(anc, c2, tgt)",
+    "    toffoli(c0, c1, anc)",
+    "    anc.discard()"
+  ]);
+
+  lines.push("@guppy");
+  lines.push("def main() -> None:");
+  for (let i = 0; i < nQubits; i++) {
+    lines.push(`    q${i} = qubit()`);
+  }
+  lines.push("");
+
+  const measured = new Set();
+  const ind = "    ";
+  for (const op of ops) {
+    const q = op.qubits;
+    const qs = q.map(i => `q${i}`).join(", ");
+    switch (op.gate) {
+      case "I": lines.push(`${ind}# identity on q${q[0]}`); break;
+      case "H": lines.push(`${ind}h(q${q[0]})`); break;
+      case "X": lines.push(`${ind}x(q${q[0]})`); break;
+      case "Y": lines.push(`${ind}y(q${q[0]})`); break;
+      case "Z": lines.push(`${ind}z(q${q[0]})`); break;
+      case "S": lines.push(`${ind}s(q${q[0]})`); break;
+      case "SDG": lines.push(`${ind}sdg(q${q[0]})`); break;
+      case "SX": lines.push(`${ind}sx(q${q[0]})`); break;
+      case "SXDG": lines.push(`${ind}sxdg(q${q[0]})`); break;
+      case "SY": lines.push(`${ind}ry(q${q[0]}, pi / 2)  # √Y up to global phase`); break;
+      case "T": lines.push(`${ind}t(q${q[0]})`); break;
+      case "TDG": lines.push(`${ind}tdg(q${q[0]})`); break;
+      case "RX": lines.push(`${ind}rx(q${q[0]}, ${_guppyAngle(op, "theta")})`); break;
+      case "RY": lines.push(`${ind}ry(q${q[0]}, ${_guppyAngle(op, "theta")})`); break;
+      case "RZ": lines.push(`${ind}rz(q${q[0]}, ${_guppyAngle(op, "theta")})`); break;
+      case "P":
+      case "U1": lines.push(`${ind}rz(q${q[0]}, ${_guppyAngle(op, "lambda")})  # P(λ) up to global phase`); break;
+      case "U2": lines.push(`${ind}u3(q${q[0]}, pi / 2, ${_guppyAngle(op, "phi")}, ${_guppyAngle(op, "lambda")})`); break;
+      case "U3": lines.push(`${ind}u3(q${q[0]}, ${_guppyAngle(op, "theta")}, ${_guppyAngle(op, "phi")}, ${_guppyAngle(op, "lambda")})`); break;
+      case "CX": lines.push(`${ind}cx(${qs})`); break;
+      case "CY": lines.push(`${ind}cy(${qs})`); break;
+      case "CZ": lines.push(`${ind}cz(${qs})`); break;
+      case "CH": lines.push(`${ind}ch(${qs})`); break;
+      case "CS": lines.push(`${ind}cp(${qs}, pi / 2)`); break;
+      case "CSDG": lines.push(`${ind}cp(${qs}, -pi / 2)`); break;
+      case "CT": lines.push(`${ind}cp(${qs}, pi / 4)`); break;
+      case "CSX": lines.push(`${ind}h(q${q[1]}); cp(${qs}, pi / 2); h(q${q[1]})`); break;
+      case "CRX": lines.push(`${ind}h(q${q[1]}); crz(${qs}, ${_guppyAngle(op, "theta")}); h(q${q[1]})`); break;
+      case "CRY": lines.push(`${ind}ry(q${q[1]}, ${_guppyAngle(op, "theta")} / 2); cx(${qs}); ry(q${q[1]}, -(${_guppyAngle(op, "theta")}) / 2); cx(${qs})`); break;
+      case "CRZ": lines.push(`${ind}crz(${qs}, ${_guppyAngle(op, "theta")})`); break;
+      case "CP": lines.push(`${ind}cp(${qs}, ${_guppyAngle(op, "lambda")})`); break;
+      case "CU": lines.push(`${ind}cu(${qs}, ${_guppyAngle(op, "theta")}, ${_guppyAngle(op, "phi")}, ${_guppyAngle(op, "lambda")})`); break;
+      case "SWAP": lines.push(`${ind}swap(${qs})`); break;
+      case "SSWAP": lines.push(`${ind}sswap(${qs})`); break;
+      case "ISWAP": lines.push(`${ind}iswap(${qs})`); break;
+      case "ISWAPDG": lines.push(`${ind}iswapdg(${qs})`); break;
+      case "DCX": lines.push(`${ind}cx(q${q[0]}, q${q[1]}); cx(q${q[1]}, q${q[0]})`); break;
+      case "ECR": lines.push(`${ind}ecr(${qs})`); break;
+      case "RXX": lines.push(`${ind}h(q${q[0]}); h(q${q[1]}); rzz(${qs}, ${_guppyAngle(op, "theta")}); h(q${q[0]}); h(q${q[1]})`); break;
+      case "RYY": lines.push(`${ind}rx(q${q[0]}, pi / 2); rx(q${q[1]}, pi / 2); rzz(${qs}, ${_guppyAngle(op, "theta")}); rx(q${q[0]}, -pi / 2); rx(q${q[1]}, -pi / 2)`); break;
+      case "RZZ": lines.push(`${ind}rzz(${qs}, ${_guppyAngle(op, "theta")})`); break;
+      case "RZX": lines.push(`${ind}rzx(${qs}, ${_guppyAngle(op, "theta")})`); break;
+      case "CCX": lines.push(`${ind}toffoli(${qs})`); break;
+      case "CCZ": lines.push(`${ind}h(q${q[2]}); toffoli(${qs}); h(q${q[2]})`); break;
+      case "CSWAP": lines.push(`${ind}cx(q${q[2]}, q${q[1]}); toffoli(${qs}); cx(q${q[2]}, q${q[1]})`); break;
+      case "C3X": lines.push(`${ind}c3x(${qs})`); break;
+      case "M":
+        if (!measured.has(q[0])) {
+          lines.push(`${ind}result("q${q[0]}", measure(q${q[0]}))`);
+          measured.add(q[0]);
+        }
+        break;
+      case "RESET": lines.push(`${ind}reset(q${q[0]})`); break;
+      case "BARRIER": lines.push(`${ind}# barrier`); break;
+    }
+  }
+
+  // Consume any remaining unmeasured linear qubits so Guppy type-checks cleanly
+  const unmeasured = [];
+  for (let i = 0; i < nQubits; i++) {
+    if (!measured.has(i)) unmeasured.push(i);
+  }
+  if (unmeasured.length) {
+    lines.push("");
+    if (measured.size === 0) lines.push(`${ind}# Measure all qubits (consumes linear qubit values)`);
+    else lines.push(`${ind}# Measure remaining qubits (linear ownership requires consuming every qubit)`);
+    unmeasured.forEach(i => lines.push(`${ind}result("q${i}", measure(q${i}))`));
+  }
+
+  lines.push("");
+  lines.push("# Run locally on Quantinuum's Selene emulator (pip install guppylang)");
+  const emQubits = used.has("C3X") ? nQubits + 1 : nQubits;
+  lines.push(`em_result = main.emulator(n_qubits=${emQubits}).with_shots(${shots}).run()`);
+  lines.push("print(em_result)");
+  return lines.join("\n");
+}
+
+/* ==================== 6. OPENQASM 2.0 ==================== */
 function generateQASM2(nQubits, operations) {
   const ops = sortedOps(operations);
   const used = new Set(ops.map(o => o.gate));
@@ -647,7 +893,7 @@ function escapeHtml(s) {
 function highlightCode(code, lang) {
   const escaped = escapeHtml(code);
   const rules = {
-    python: /(#[^\n]*)|(".*?"|'.*?')|\b(from|import|def|return|print|for|in|as)\b|\b(QuantumCircuit|StatevectorSampler|CSGate|CSdgGate|TGate|ZGate|SwapGate|iSwapGate|Circuit|LocalSimulator|AwsDevice|np|cirq|LineQubit|MatrixGate|ZPowGate|CZPowGate|Simulator|complex)\b|\b(\d+(?:\.\d+)?j?)\b/g,
+    python: /(#[^\n]*)|(".*?"|'.*?')|\b(from|import|def|return|print|for|in|as|None)\b|(@guppy)\b|\b(QuantumCircuit|StatevectorSampler|CSGate|CSdgGate|TGate|ZGate|SwapGate|iSwapGate|Circuit|LocalSimulator|AwsDevice|np|cirq|LineQubit|MatrixGate|ZPowGate|CZPowGate|Simulator|complex|guppy|qubit|angle|result|measure|reset|discard|toffoli|pi|emulator|with_shots)\b|\b(\d+(?:\.\d+)?j?)\b/g,
     qsharp: /(\/\/[^\n]*)|(".*?")|\b(namespace|import|operation|use|mutable|set|return|is|Adj|Ctl|Double|Qubit|Unit|Result|Zero|One|size)\b|(@EntryPoint\(\))|\b(Controlled|Adjoint|PI|Reset|ResetAll|MResetEachZ|M|CNOT|CCNOT|SWAP|SqrtSwap|ISwap|DCX|ECR|Rxx|Ryy|Rzz|Rzx|SX|SXAdj|SY|U3|Rx|Ry|Rz|R1|H|X|Y|Z|S|T|I)\b|\b(\d+(?:\.\d+)?)\b/g,
     qasm: /(\/\/[^\n]*)|(".*?")|\b(OPENQASM|include|qreg|creg|qubit|bit|gate|measure|reset|barrier|ctrl|inv|pow)\b|\b(pi)\b|\b(\d+(?:\.\d+)?)\b/g
   };
@@ -657,8 +903,9 @@ function highlightCode(code, lang) {
       if (groups[0]) return `<span class="tok-com">${match}</span>`;
       if (groups[1]) return `<span class="tok-str">${match}</span>`;
       if (groups[2]) return `<span class="tok-kw">${match}</span>`;
-      if (groups[3]) return `<span class="tok-type">${match}</span>`;
-      if (groups[4]) return `<span class="tok-num">${match}</span>`;
+      if (groups[3]) return `<span class="tok-dec">${match}</span>`;
+      if (groups[4]) return `<span class="tok-type">${match}</span>`;
+      if (groups[5]) return `<span class="tok-num">${match}</span>`;
     } else if (lang === "qsharp") {
       if (groups[0]) return `<span class="tok-com">${match}</span>`;
       if (groups[1]) return `<span class="tok-str">${match}</span>`;
@@ -678,5 +925,5 @@ function highlightCode(code, lang) {
 }
 
 if (typeof module !== "undefined") {
-  module.exports = { generateQiskit, generateCirq, generateQSharp, generateBraket, generateQASM2, generateQASM3 };
+  module.exports = { generateQiskit, generateCirq, generateQSharp, generateBraket, generateGuppy, generateQASM2, generateQASM3 };
 }

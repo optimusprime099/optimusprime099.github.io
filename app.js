@@ -1,12 +1,13 @@
 /* Quantum Circuit Studio — Interactive Controller, Visualizers & Drag-and-Drop */
 
 const SDK_META = {
-  qiskit: { label: "Python · Qiskit 1.x / 2.x", ext: "py", lang: "python" },
-  cirq:   { label: "Python · Google Cirq",     ext: "py", lang: "python" },
-  qsharp: { label: "Q# · Microsoft QDK 1.0+",  ext: "qs", lang: "qsharp" },
-  braket: { label: "Python · Amazon Braket",   ext: "py", lang: "python" },
-  qasm2:  { label: "OpenQASM 2.0 (qelib1)",    ext: "qasm", lang: "qasm" },
-  qasm3:  { label: "OpenQASM 3.0 (stdgates)",  ext: "qasm", lang: "qasm" }
+  qiskit: { label: "Python · Qiskit 1.x / 2.x",    ext: "py",   lang: "python" },
+  cirq:   { label: "Python · Google Cirq",        ext: "py",   lang: "python" },
+  qsharp: { label: "Q# · Microsoft QDK 1.0+",     ext: "qs",   lang: "qsharp" },
+  braket: { label: "Python · Amazon Braket",      ext: "py",   lang: "python" },
+  guppy:  { label: "Python · Quantinuum Guppy",   ext: "py",   lang: "python" },
+  qasm2:  { label: "OpenQASM 2.0 (qelib1)",       ext: "qasm", lang: "qasm" },
+  qasm3:  { label: "OpenQASM 3.0 (stdgates)",     ext: "qasm", lang: "qasm" }
 };
 
 const appState = {
@@ -716,6 +717,7 @@ function updateCode() {
   else if (sdk === "cirq") code = generateCirq(appState.qubits, appState.operations, appState.shots);
   else if (sdk === "qsharp") code = generateQSharp(appState.qubits, appState.operations);
   else if (sdk === "braket") code = generateBraket(appState.qubits, appState.operations, appState.shots);
+  else if (sdk === "guppy") code = generateGuppy(appState.qubits, appState.operations, appState.shots);
   else if (sdk === "qasm2") code = generateQASM2(appState.qubits, appState.operations);
   else if (sdk === "qasm3") code = generateQASM3(appState.qubits, appState.operations);
 

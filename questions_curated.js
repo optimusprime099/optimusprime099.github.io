@@ -827,7 +827,13 @@ const CURATED_QA = [
   {
     cat: "SDKs", diff: "Intermediate",
     q: "How do Qiskit, Cirq, Q#, and Braket name the S† (S-dagger) and √X gates?",
-    a: "S†: Qiskit `qc.sdg()`, Cirq `cirq.S**-1`, Q# `Adjoint S()`, Braket `circuit.si()`. √X: Qiskit `qc.sx()`, Cirq `cirq.X**0.5`, Q# custom/Rx(π/2), Braket `circuit.v()`.",
-    short: "Qiskit: sdg/sx; Cirq: S**-1/X**0.5; Q#: Adjoint S; Braket: si/v"
+    a: "S†: Qiskit `qc.sdg()`, Cirq `cirq.S**-1`, Q# `Adjoint S()`, Braket `circuit.si()`, Guppy `sdg(q)`. √X: Qiskit `qc.sx()`, Cirq `cirq.X**0.5`, Q# custom/Rx(π/2), Braket `circuit.v()`.",
+    short: "Qiskit: sdg/sx; Cirq: S**-1/X**0.5; Q#: Adjoint S; Braket: si/v; Guppy: sdg"
+  },
+  {
+    cat: "SDKs", diff: "Intermediate",
+    q: "What makes Quantinuum's Guppy (guppylang) different from circuit-building SDKs like Qiskit or Cirq?",
+    a: "Guppy is a strongly typed, quantum-first language embedded directly in Python using the `@guppy` decorator. It enforces linear qubit ownership (qubits cannot be accidentally cloned or leaked and must be consumed via `measure()` or `discard()`), uses explicit `angle` half-turn units (`pi / 2`), natively supports real-time mid-circuit measurement control flow, and runs locally on the Selene emulator (`main.emulator(n_qubits=...).run()`).",
+    short: "Linear qubit ownership, explicit half-turn angle type, native dynamic control flow, and Selene emulator"
   }
 ];

@@ -8,6 +8,7 @@ const REF = {
   ibmBasicsInfo: { label: "IBM Quantum: Basics of Quantum Information", url: "https://quantum.cloud.ibm.com/learning/en/courses/basics-of-quantum-information" },
   cirqGates: { label: "Google Cirq: Gates & Operations", url: "https://quantumai.google/cirq/build/gates" },
   qsharpLib: { label: "Microsoft Q#: Std.Intrinsic Reference", url: "https://learn.microsoft.com/en-us/qsharp/api/qsharp-lang/std.intrinsic/" },
+  guppyDocs: { label: "Quantinuum Guppy: Getting Started", url: "https://docs.quantinuum.com/guppy/getting_started.html" },
   wikiTele: { label: "Wikipedia: Quantum Teleportation", url: "https://en.wikipedia.org/wiki/Quantum_teleportation" },
   wikiSDC: { label: "Wikipedia: Superdense Coding", url: "https://en.wikipedia.org/wiki/Superdense_coding" },
   wikiBB84: { label: "Wikipedia: BB84 QKD Protocol", url: "https://en.wikipedia.org/wiki/BB84" },

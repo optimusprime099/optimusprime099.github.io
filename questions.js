@@ -92,12 +92,23 @@ function buildQuestionBank() {
     ["cirq", "Google Cirq", generateCirq],
     ["qsharp", "Microsoft Q#", generateQSharp],
     ["braket", "Amazon Braket", generateBraket],
+    ["guppy", "Quantinuum Guppy", generateGuppy],
     ["qasm2", "OpenQASM 2.0", generateQASM2],
     ["qasm3", "OpenQASM 3.0", generateQASM3]
   ];
 
   const extractGateLine = (code, sdk) => {
-    const lines = code.split("\n").map(l => l.trim()).filter(l => l && !l.startsWith("#") && !l.startsWith("//"));
+    const rawLines = code.split("\n").map(l => l.trim());
+    if (sdk === "guppy") {
+      const mainIdx = rawLines.findIndex(l => l.startsWith("def main("));
+      const body = mainIdx >= 0 ? rawLines.slice(mainIdx + 1) : rawLines;
+      const found = body.find(l =>
+        l && !l.startsWith("#") && !/^q\d+\s*=\s*qubit\(\)/.test(l) &&
+        !l.includes("Measure ") && !l.startsWith("em_result") && !l.startsWith("print(")
+      );
+      return found ? found.replace(/\s+#.*$/, "").trim() : "";
+    }
+    const lines = rawLines.filter(l => l && !l.startsWith("#") && !l.startsWith("//"));
     const matchers = {
       qiskit: l => l.startsWith("qc.") && !l.startsWith("qc.measure(range"),
       cirq: l => l.startsWith("circuit.append(") && !l.includes('key="result"'),
@@ -107,7 +118,7 @@ function buildQuestionBank() {
       qasm3: l => !l.startsWith("OPENQASM") && !l.startsWith("include") && !l.startsWith("qubit") && !l.startsWith("bit") && l !== "c = measure q;"
     };
     const found = lines.find(matchers[sdk]);
-    return found ? found.replace(/\s+(#|\/\/).*$/, "").trim() : lines[0] || "";
+    return found ? found.replace(/\s+(#|\/\/).*$/, "").trim() : "";
   };
 
   GATE_ORDER.forEach(key => {
@@ -155,8 +166,9 @@ function buildQuestionBank() {
       short: doc.uses[0]
     });
 
-    // Multi-SDK code syntax questions (6 SDKs per gate!)
+    // Multi-SDK code syntax questions (7 SDKs per gate!)
     sdkNames.forEach(([sdk, sdkLabel, fn]) => {
+      if (sdk === "guppy" && (key === "I" || key === "BARRIER")) return;
       const line = extractGateLine(fn(Math.max(def.qubits, 1), [op], 1024), sdk);
       if (!line || line.startsWith("# Note:")) return;
       add({
