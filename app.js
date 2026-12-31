@@ -58,6 +58,12 @@ function setStatus(msg) {
   document.getElementById("circuitStatus").textContent = msg;
 }
 
+function trackEvent(name, params = {}) {
+  if (typeof gtag === "function") {
+    try { gtag("event", name, params); } catch {}
+  }
+}
+
 /* ==================== UNDO / REDO HISTORY ==================== */
 function cloneSnapshot() {
   return JSON.stringify({
@@ -909,6 +915,7 @@ function loadPreset(id) {
   document.getElementById("circuitTitleInput").value = appState.title;
   pushHistory();
   refreshAll(true);
+  trackEvent("preset_loaded", { preset_id: preset.id, qubits: preset.qubits });
   setStatus(`Loaded ${preset.name}`);
 }
 
@@ -938,6 +945,7 @@ function renderLinksHtml(links = []) {
 
 function openDocs(tab = "preset", focusId = null) {
   appState.activeDocTab = tab;
+  trackEvent("docs_opened", { tab });
   if (tab === "gate") appState.docGateFocus = focusId || getSelectedOp()?.gate || appState.selectedGate;
   if (tab === "preset") appState.docPresetFocus = focusId || appState.activePresetId;
   if (tab === "guides" && focusId) appState.activeGuideId = focusId;
@@ -1244,6 +1252,7 @@ function bindEvents() {
   });
   document.getElementById("runBtn").addEventListener("click", () => {
     runSimulation(true);
+    trackEvent("simulation_run", { qubits: appState.qubits, gates: appState.operations.length });
     document.querySelector('[data-out-tab="state"]').click();
     setStatus(`Simulated ${appState.qubits}-qubit circuit (${appState.shots} shots)`);
     showToast("Simulation complete");
@@ -1385,6 +1394,7 @@ function bindEvents() {
     const raw = document.querySelector("#codeBlock code").dataset.raw || "";
     try {
       await navigator.clipboard.writeText(raw);
+      trackEvent("sdk_copied", { sdk: appState.activeSdk });
       showToast(`Copied ${SDK_META[appState.activeSdk].label.split("·")[1].trim()} code`);
     } catch {
       showToast("Copy failed — select code manually");
@@ -1398,6 +1408,7 @@ function bindEvents() {
     a.href = URL.createObjectURL(blob);
     a.download = `quantum_circuit.${meta.ext}`;
     a.click();
+    trackEvent("sdk_downloaded", { sdk: appState.activeSdk });
     showToast(`Downloaded quantum_circuit.${meta.ext}`);
   });
 

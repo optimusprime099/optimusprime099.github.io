@@ -4,6 +4,17 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>100-Question Quantum Knowledge Test — Quantum Studio</title>
+  <!-- Google Analytics 4 -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-TY99JLQ070"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-TY99JLQ070');
+  </script>
+  <!-- Google AdSense -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8756457110206195"
+       crossorigin="anonymous"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -359,6 +370,7 @@
       });
 
       const pct = Math.round((correct / total) * 100);
+      if (typeof gtag === "function") gtag("event", "quiz_completed", { score: correct, total, pct });
       const grade = pct >= 90 ? "A+ · Quantum Master"
         : pct >= 80 ? "A · Ready for Interviews"
         : pct >= 70 ? "B · Strong Foundation"
@@ -433,6 +445,7 @@
       const mode = document.getElementById("optMode").value;
       const items = buildQuizSet(bank, { count, category, diff });
       quiz = { items, index: 0, answers: {}, flagged: new Set(), mode, elapsedSec: 0, finished: false };
+      if (typeof gtag === "function") gtag("event", "quiz_started", { count, category, diff, mode });
       saveProgress();
       showQuizView();
     });
@@ -498,5 +511,8 @@
 
     checkSaved();
   </script>
+  <footer style="text-align:center;padding:18px;font-size:11px;color:var(--muted);border-top:1px solid var(--line);">
+    Quantum Studio · <a href="index.html" style="color:var(--muted);">Playground</a> · <a href="interview.html" style="color:var(--muted);">Interview Q&amp;A</a> · <a href="privacy.html" style="color:var(--muted);">Privacy Policy</a>
+  </footer>
 </body>
 </html>

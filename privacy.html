@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en" data-theme="obsidian">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Privacy Policy — Quantum Studio</title>
+  <!-- Google Analytics 4 -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-TY99JLQ070"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-TY99JLQ070');
+  </script>
+  <!-- Google AdSense -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8756457110206195"
+       crossorigin="anonymous"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="learning.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">Q</div>
+      <div class="brand-text">
+        <span class="brand-name">Quantum Studio</span>
+        <span style="font-size:10.5px;color:var(--muted);">Privacy Policy &amp; Terms</span>
+      </div>
+    </div>
+    <nav class="nav-links" aria-label="Primary navigation">
+      <a class="nav-link" href="index.html">Circuit Playground</a>
+      <a class="nav-link" href="interview.html">Interview Q&amp;A</a>
+      <a class="nav-link" href="quiz.html">100Q Knowledge Test</a>
+      <select id="themeSelect" class="select-input" title="Switch UI theme">
+        <option value="obsidian">Obsidian</option>
+        <option value="midnight">Midnight</option>
+        <option value="solaris">Solaris Light</option>
+        <option value="nordic">Nordic</option>
+        <option value="terminal">Terminal</option>
+      </select>
+    </nav>
+  </header>
+
+  <main class="learn-shell" style="max-width:860px;">
+    <article class="quiz-card" style="line-height:1.65;">
+      <span class="eyebrow">Effective December 31, 2026</span>
+      <h1 style="margin:6px 0 12px;font-size:24px;">Privacy Policy</h1>
+      <p style="color:var(--text-2);">Quantum Studio is a free educational web application that runs quantum circuit simulation, code generation, interview preparation, and knowledge quizzes directly inside your web browser. We do <strong>not</strong> require accounts, logins, or direct submission of personal information.</p>
+
+      <h2 style="font-size:16px;margin:20px 0 8px;color:var(--accent-2);">1. Local Browser Storage</h2>
+      <p style="color:var(--text-2);">Quantum Studio stores preferences and study progress locally in your browser via <code>localStorage</code>:</p>
+      <ul style="color:var(--text-2);">
+        <li>Selected UI theme (<code>qc-theme</code>)</li>
+        <li>Bookmarked interview questions (<code>qc-saved-qa</code>)</li>
+        <li>In-progress 100-question test answers (<code>qc-active-quiz-v1</code>)</li>
+      </ul>
+      <p style="color:var(--text-2);">This data never leaves your device and can be cleared anytime in your browser settings.</p>
+
+      <h2 style="font-size:16px;margin:20px 0 8px;color:var(--accent-2);">2. Google Analytics (GA4)</h2>
+      <p style="color:var(--text-2);">We use <strong>Google Analytics 4</strong> to understand aggregate site traffic and feature usage (such as pages visited, preset circuits loaded, SDK code exports, and completed quizzes). Google Analytics may collect anonymized technical information via cookies or similar identifiers in accordance with <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer" style="color:var(--tok-type);">Google's Privacy Policy</a>.</p>
+
+      <h2 style="font-size:16px;margin:20px 0 8px;color:var(--accent-2);">3. Google AdSense &amp; Third-Party Cookies</h2>
+      <p style="color:var(--text-2);">This site uses <strong>Google AdSense</strong> to display advertisements. Third-party vendors, including Google, use cookies to serve ads based on a user's prior visits to this website or other websites.</p>
+      <ul style="color:var(--text-2);">
+        <li>Google's use of advertising cookies enables it and its partners to serve ads to users based on their visit to this site and/or other sites on the Internet.</li>
+        <li>You may opt out of personalized advertising by visiting <a href="https://adssettings.google.com" target="_blank" rel="noopener noreferrer" style="color:var(--tok-type);">Google Ads Settings</a>.</li>
+        <li>You can also opt out of some third-party vendors' uses of cookies for personalized advertising by visiting <a href="https://www.aboutads.info/choices/" target="_blank" rel="noopener noreferrer" style="color:var(--tok-type);">www.aboutads.info</a>.</li>
+      </ul>
+
+      <h2 style="font-size:16px;margin:20px 0 8px;color:var(--accent-2);">4. External Links</h2>
+      <p style="color:var(--text-2);">Documentation inside Quantum Studio links to external educational resources (such as IBM Quantum, Google Cirq, Microsoft Learn, NIST, and Wikipedia). We are not responsible for the privacy practices or content of external websites.</p>
+
+      <h2 style="font-size:16px;margin:20px 0 8px;color:var(--accent-2);">5. Updates &amp; Contact</h2>
+      <p style="color:var(--text-2);">We may update this policy as new features are added. Questions about this policy or the site may be submitted through the repository's GitHub Issues page.</p>
+
+      <div style="margin-top:22px;padding-top:14px;border-top:1px solid var(--line);display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="btn primary" href="index.html">Back to Circuit Playground</a>
+        <a class="btn ghost" href="interview.html">Interview Q&amp;A Bank</a>
+        <a class="btn ghost" href="quiz.html">100Q Knowledge Test</a>
+      </div>
+    </article>
+  </main>
+
+  <script>
+    const savedTheme = localStorage.getItem("qc-theme");
+    const themeSelect = document.getElementById("themeSelect");
+    if (savedTheme) { document.documentElement.setAttribute("data-theme", savedTheme); themeSelect.value = savedTheme; }
+    themeSelect.addEventListener("change", e => {
+      document.documentElement.setAttribute("data-theme", e.target.value);
+      localStorage.setItem("qc-theme", e.target.value);
+    });
+  </script>
+</body>
+</html>
