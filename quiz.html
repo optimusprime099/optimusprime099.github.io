@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="en" data-theme="obsidian">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>100-Question Quantum Knowledge Test — Quantum Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="learning.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">Q</div>
+      <div class="brand-text">
+        <span class="brand-name">Quantum Studio</span>
+        <span style="font-size:10.5px;color:var(--muted);">100-Question Knowledge Test</span>
+      </div>
+    </div>
+    <nav class="nav-links" aria-label="Primary navigation">
+      <a class="nav-link" href="index.html">Circuit Playground</a>
+      <a class="nav-link" href="interview.html">Interview Q&amp;A</a>
+      <a class="nav-link active" href="quiz.html">100Q Knowledge Test</a>
+      <select id="themeSelect" class="select-input" title="Switch UI theme">
+        <option value="obsidian">Obsidian</option>
+        <option value="midnight">Midnight</option>
+        <option value="solaris">Solaris Light</option>
+        <option value="nordic">Nordic</option>
+        <option value="terminal">Terminal</option>
+      </select>
+    </nav>
+  </header>
+
+  <main class="learn-shell">
+    <!-- VIEW 1: SETUP -->
+    <section id="setupView" class="quiz-setup">
+      <span class="eyebrow">Assessment Mode · Pool of <span id="poolCount">2,150+</span> Verified Questions</span>
+      <h2>Test Your Quantum Computing Knowledge</h2>
+      <p style="color:var(--muted);margin:0;line-height:1.55;">Take a balanced <strong>100-question exam</strong> drawn from fundamentals, interference, gates, circuits, scaling, quantum communications, QKD, lattice post-quantum cryptography (ML-KEM/ML-DSA/Shor), quantum dots, noise/QEC, and multi-SDK syntax. Receive a full score report, topic-by-topic breakdown, and answer review when finished.</p>
+
+      <div class="quiz-setup-grid">
+        <div class="field">
+          <label for="optCount">Number of Questions</label>
+          <select id="optCount" class="select-input">
+            <option value="100" selected>100 Questions (Full Exam)</option>
+            <option value="50">50 Questions (Standard)</option>
+            <option value="25">25 Questions (Quick Check)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="optCat">Topic Focus</label>
+          <select id="optCat" class="select-input">
+            <option value="all" selected>All Topics (Balanced Mix)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="optDiff">Difficulty</label>
+          <select id="optDiff" class="select-input">
+            <option value="all" selected>Mixed Difficulty</option>
+            <option value="Beginner">Beginner</option>
+            <option value="Intermediate">Intermediate</option>
+            <option value="Advanced">Advanced</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="optMode">Feedback &amp; Timer</label>
+          <select id="optMode" class="select-input">
+            <option value="exam" selected>Exam Mode (Score shown at end)</option>
+            <option value="instant">Study Mode (Instant feedback)</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+        <button id="startQuizBtn" class="btn primary" style="height:40px;padding:0 22px;font-size:13px;">▶ Start 100-Question Test</button>
+        <button id="resumeQuizBtn" class="btn ghost hidden" style="height:40px;">Resume Saved Test</button>
+        <span style="font-size:11px;color:var(--muted);">Shortcuts: <strong>A/B/C/D</strong> answer · <strong>←/→</strong> navigate · <strong>F</strong> flag</span>
+      </div>
+    </section>
+
+    <!-- VIEW 2: ACTIVE QUIZ -->
+    <section id="quizView" class="hidden">
+      <div class="quiz-layout">
+        <div class="quiz-card">
+          <div class="quiz-meta-row">
+            <div>
+              <strong id="qCounter" style="color:var(--text);">Question 1 of 100</strong>
+              <span style="margin:0 6px;">·</span>
+              <span id="qCat" class="qtag cat">Fundamentals</span>
+              <span id="qDiff" class="qtag">Beginner</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span id="answeredCounter">0 / 100 answered</span>
+              <span id="quizTimer" class="quiz-timer">00:00</span>
+            </div>
+          </div>
+
+          <div class="quiz-progress-bar"><div id="quizProgressFill" class="quiz-progress-fill" style="width:1%"></div></div>
+
+          <h2 id="qText" class="quiz-question-text"></h2>
+          <div id="qOptions" class="quiz-options"></div>
+          <div id="qExplain" class="quiz-explain hidden"></div>
+
+          <div class="quiz-nav-row">
+            <div style="display:flex;gap:6px;">
+              <button id="prevBtn" class="btn ghost">← Previous</button>
+              <button id="flagBtn" class="btn ghost">⚑ Flag</button>
+            </div>
+            <div style="display:flex;gap:6px;">
+              <button id="nextBtn" class="btn primary">Next →</button>
+              <button id="finishBtn" class="btn primary" style="background:#10b981;border-color:#10b981;">Finish &amp; Score</button>
+            </div>
+          </div>
+        </div>
+
+        <aside class="quiz-sidebar">
+          <h3>Question Navigator</h3>
+          <div id="navGrid" class="nav-grid"></div>
+          <div class="nav-legend">
+            <span><i style="background:var(--accent);"></i>Answered</span>
+            <span><i style="background:#f5a623;"></i>Flagged</span>
+            <span><i style="background:var(--panel-2);border:1px solid var(--line-2);"></i>Unanswered</span>
+          </div>
+          <div style="margin-top:14px;display:flex;flex-direction:column;gap:6px;">
+            <button id="submitSideBtn" class="btn primary" style="width:100%;">Submit Test &amp; Get Score</button>
+            <button id="quitBtn" class="btn tiny danger" style="width:100%;">Abandon &amp; Restart</button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- VIEW 3: FINAL SCORE REPORT -->
+    <section id="resultView" class="hidden">
+      <div class="score-hero">
+        <div class="score-ring">
+          <svg viewBox="0 0 120 120" width="150" height="150">
+            <circle cx="60" cy="60" r="52" fill="none" stroke="var(--panel-3)" stroke-width="10"/>
+            <circle id="scoreArc" cx="60" cy="60" r="52" fill="none" stroke="var(--accent-2)" stroke-width="10"
+              stroke-linecap="round" transform="rotate(-90 60 60)" stroke-dasharray="326.7" stroke-dashoffset="326.7"
+              style="transition:stroke-dashoffset 0.7s ease;"/>
+          </svg>
+          <div class="score-ring-text">
+            <strong id="scorePct">0%</strong>
+            <span id="scoreFrac">0 / 100</span>
+          </div>
+        </div>
+        <div class="score-summary-info">
+          <span id="scoreGrade" class="score-grade-badge">Grade</span>
+          <h2 id="scoreHeadline">Test Complete!</h2>
+          <p id="scoreDetails" style="color:var(--muted);margin:0 0 14px;font-size:13px;"></p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button id="retakeMissedBtn" class="btn primary">Retake Missed Questions</button>
+            <button id="newQuizBtn" class="btn ghost">New 100-Question Test</button>
+            <button id="printReportBtn" class="btn ghost">Print / Save PDF</button>
+            <a class="btn ghost" href="interview.html">Study Full Q&amp;A Bank</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="breakdown-card">
+        <h3>Score Breakdown by Topic</h3>
+        <div id="breakdownGrid" class="bd-grid"></div>
+      </div>
+
+      <div class="results-meta" style="margin-bottom:10px;">
+        <h3 style="margin:0;color:var(--text);font-size:14px;">Detailed Answer Review</h3>
+        <div class="chip-bar">
+          <button class="chip active" data-rev="all">All</button>
+          <button class="chip" data-rev="wrong">Incorrect</button>
+          <button class="chip" data-rev="correct">Correct</button>
+          <button class="chip" data-rev="skip">Unanswered</button>
+          <button class="chip" data-rev="flagged">Flagged</button>
+        </div>
+      </div>
+      <div id="reviewList"></div>
+    </section>
+  </main>
+
+  <script src="gates.js"></script>
+  <script src="simulator.js"></script>
+  <script src="codegen.js"></script>
+  <script src="docs.js"></script>
+  <script src="questions_curated.js"></script>
+  <script src="questions.js"></script>
+  <script>
+    const STORAGE_KEY = "qc-active-quiz-v1";
+    const savedTheme = localStorage.getItem("qc-theme");
+    const themeSelect = document.getElementById("themeSelect");
+    if (savedTheme) { document.documentElement.setAttribute("data-theme", savedTheme); themeSelect.value = savedTheme; }
+    themeSelect.addEventListener("change", e => {
+      document.documentElement.setAttribute("data-theme", e.target.value);
+      localStorage.setItem("qc-theme", e.target.value);
+    });
+
+    const bank = buildQuestionBank();
+    document.getElementById("poolCount").textContent = bank.length.toLocaleString();
+    const optCat = document.getElementById("optCat");
+    QA_CATEGORIES.forEach(c => {
+      const o = document.createElement("option"); o.value = c; o.textContent = c; optCat.appendChild(o);
+    });
+
+    let quiz = null;
+    let timerId = null;
+    let reviewFilter = "all";
+
+    function fmtTime(sec) {
+      const m = Math.floor(sec / 60), s = sec % 60;
+      return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function saveProgress() {
+      if (!quiz) return;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...quiz, flagged: [...quiz.flagged] }));
+    }
+
+    function checkSaved() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+        if (raw && raw.items?.length && !raw.finished) {
+          const btn = document.getElementById("resumeQuizBtn");
+          btn.classList.remove("hidden");
+          btn.textContent = `Resume Saved Test (${Object.keys(raw.answers || {}).length}/${raw.items.length} done)`;
+          btn.onclick = () => {
+            quiz = { ...raw, flagged: new Set(raw.flagged || []) };
+            showQuizView();
+          };
+        }
+      } catch {}
+    }
+
+    function startTimer() {
+      clearInterval(timerId);
+      document.getElementById("quizTimer").textContent = fmtTime(quiz.elapsedSec || 0);
+      timerId = setInterval(() => {
+        if (!quiz || quiz.finished) { clearInterval(timerId); return; }
+        quiz.elapsedSec++;
+        document.getElementById("quizTimer").textContent = fmtTime(quiz.elapsedSec);
+        if (quiz.elapsedSec % 10 === 0) saveProgress();
+      }, 1000);
+    }
+
+    function showSetup() {
+      clearInterval(timerId);
+      document.getElementById("setupView").classList.remove("hidden");
+      document.getElementById("quizView").classList.add("hidden");
+      document.getElementById("resultView").classList.add("hidden");
+      checkSaved();
+    }
+
+    function showQuizView() {
+      document.getElementById("setupView").classList.add("hidden");
+      document.getElementById("quizView").classList.remove("hidden");
+      document.getElementById("resultView").classList.add("hidden");
+      renderQuestion();
+      renderNavGrid();
+      startTimer();
+    }
+
+    function renderQuestion() {
+      const item = quiz.items[quiz.index];
+      const total = quiz.items.length;
+      const ans = quiz.answers[quiz.index];
+      const answeredCount = Object.keys(quiz.answers).length;
+
+      document.getElementById("qCounter").textContent = `Question ${quiz.index + 1} of ${total}`;
+      document.getElementById("qCat").textContent = item.cat;
+      document.getElementById("qDiff").textContent = item.diff;
+      document.getElementById("qDiff").className = `qtag ${item.diff}`;
+      document.getElementById("answeredCounter").textContent = `${answeredCount} / ${total} answered`;
+      document.getElementById("quizProgressFill").style.width = `${((quiz.index + 1) / total) * 100}%`;
+      document.getElementById("qText").textContent = item.q;
+      document.getElementById("flagBtn").textContent = quiz.flagged.has(quiz.index) ? "⚑ Flagged" : "⚑ Flag";
+      document.getElementById("prevBtn").disabled = quiz.index === 0;
+      document.getElementById("nextBtn").classList.toggle("hidden", quiz.index === total - 1);
+      document.getElementById("finishBtn").classList.toggle("hidden", quiz.index !== total - 1 && answeredCount < total);
+
+      const letters = ["A", "B", "C", "D"];
+      const optWrap = document.getElementById("qOptions");
+      optWrap.innerHTML = item.options.map((opt, i) => {
+        let cls = "quiz-opt";
+        if (quiz.mode === "instant" && ans !== undefined) {
+          if (i === item.answerIndex) cls += " correct";
+          else if (i === ans) cls += " wrong";
+        } else if (i === ans) {
+          cls += " selected";
+        }
+        return `<button type="button" class="${cls}" data-idx="${i}">
+          <span class="opt-key">${letters[i]}</span>
+          <span>${escapeHtml(opt)}</span>
+        </button>`;
+      }).join("");
+
+      optWrap.querySelectorAll(".quiz-opt").forEach(btn => {
+        btn.addEventListener("click", () => {
+          quiz.answers[quiz.index] = Number(btn.dataset.idx);
+          saveProgress();
+          renderQuestion();
+          renderNavGrid();
+        });
+      });
+
+      const expEl = document.getElementById("qExplain");
+      if (quiz.mode === "instant" && ans !== undefined) {
+        expEl.classList.remove("hidden");
+        const ok = ans === item.answerIndex;
+        expEl.innerHTML = `<strong style="color:${ok ? "#10b981" : "var(--danger)"};">${ok ? "✓ Correct!" : "✗ Incorrect."}</strong> ${escapeHtml(item.explanation)}`;
+      } else {
+        expEl.classList.add("hidden");
+      }
+    }
+
+    function renderNavGrid() {
+      const grid = document.getElementById("navGrid");
+      grid.innerHTML = quiz.items.map((_, i) => {
+        const cls = ["q-cell"];
+        if (quiz.answers[i] !== undefined) cls.push("answered");
+        if (quiz.flagged.has(i)) cls.push("flagged");
+        if (i === quiz.index) cls.push("current");
+        return `<button type="button" class="${cls.join(" ")}" data-goto="${i}">${i + 1}</button>`;
+      }).join("");
+      grid.querySelectorAll("[data-goto]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          quiz.index = Number(btn.dataset.goto);
+          renderQuestion();
+          renderNavGrid();
+        });
+      });
+    }
+
+    function finishQuiz() {
+      const total = quiz.items.length;
+      const unanswered = total - Object.keys(quiz.answers).length;
+      if (unanswered > 0) {
+        if (!confirm(`You still have ${unanswered} unanswered question(s). Submit now and grade your test?`)) return;
+      }
+      quiz.finished = true;
+      clearInterval(timerId);
+      localStorage.removeItem(STORAGE_KEY);
+      renderResults();
+    }
+
+    function renderResults() {
+      document.getElementById("setupView").classList.add("hidden");
+      document.getElementById("quizView").classList.add("hidden");
+      document.getElementById("resultView").classList.remove("hidden");
+
+      const total = quiz.items.length;
+      let correct = 0, wrong = 0, skip = 0;
+      const byCat = {};
+      quiz.items.forEach((item, i) => {
+        byCat[item.cat] = byCat[item.cat] || { ok: 0, total: 0 };
+        byCat[item.cat].total++;
+        const a = quiz.answers[i];
+        if (a === undefined) skip++;
+        else if (a === item.answerIndex) { correct++; byCat[item.cat].ok++; }
+        else wrong++;
+      });
+
+      const pct = Math.round((correct / total) * 100);
+      const grade = pct >= 90 ? "A+ · Quantum Master"
+        : pct >= 80 ? "A · Ready for Interviews"
+        : pct >= 70 ? "B · Strong Foundation"
+        : pct >= 60 ? "C · Good Progress"
+        : pct >= 50 ? "D · Review Key Topics"
+        : "Keep Studying!";
+
+      document.getElementById("scorePct").textContent = `${pct}%`;
+      document.getElementById("scoreFrac").textContent = `${correct} / ${total}`;
+      document.getElementById("scoreGrade").textContent = grade;
+      document.getElementById("scoreHeadline").textContent = pct >= 70 ? "Great Job!" : "Test Completed — Review Weak Areas";
+      document.getElementById("scoreDetails").textContent =
+        `${correct} correct · ${wrong} incorrect · ${skip} unanswered · Time elapsed: ${fmtTime(quiz.elapsedSec || 0)}`;
+
+      const circ = 2 * Math.PI * 52;
+      requestAnimationFrame(() => {
+        document.getElementById("scoreArc").style.strokeDashoffset = (circ * (1 - pct / 100)).toFixed(1);
+        document.getElementById("scoreArc").style.stroke = pct >= 70 ? "#10b981" : pct >= 50 ? "#f5a623" : "var(--danger)";
+      });
+
+      document.getElementById("retakeMissedBtn").classList.toggle("hidden", wrong + skip === 0);
+
+      document.getElementById("breakdownGrid").innerHTML = Object.entries(byCat).map(([cat, s]) => {
+        const cp = Math.round((s.ok / s.total) * 100);
+        return `
+          <div class="bd-item">
+            <div class="bd-head"><strong>${cat}</strong><span>${s.ok}/${s.total} (${cp}%)</span></div>
+            <div class="bd-track"><div class="bd-fill" style="width:${cp}%"></div></div>
+          </div>
+        `;
+      }).join("");
+
+      renderReview();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function renderReview() {
+      const letters = ["A", "B", "C", "D"];
+      document.getElementById("reviewList").innerHTML = quiz.items.map((item, i) => {
+        const a = quiz.answers[i];
+        const status = a === undefined ? "skip" : a === item.answerIndex ? "correct" : "wrong";
+        if (reviewFilter === "wrong" && status !== "wrong") return "";
+        if (reviewFilter === "correct" && status !== "correct") return "";
+        if (reviewFilter === "skip" && status !== "skip") return "";
+        if (reviewFilter === "flagged" && !quiz.flagged.has(i)) return "";
+        return `
+          <div class="review-card is-${status}">
+            <div style="display:flex;gap:6px;align-items:center;font-size:10.5px;">
+              <strong style="color:var(--muted);">#${i + 1}</strong>
+              <span class="qtag cat">${item.cat}</span>
+              <span class="qtag ${item.diff}">${item.diff}</span>
+              <span style="margin-left:auto;font-weight:700;color:${status === "correct" ? "#10b981" : status === "wrong" ? "var(--danger)" : "#f5a623"};">
+                ${status === "correct" ? "✓ Correct" : status === "wrong" ? "✗ Incorrect" : "○ Unanswered"}
+              </span>
+            </div>
+            <h4>${escapeHtml(item.q)}</h4>
+            <div class="review-ans">
+              <strong>Your answer:</strong> ${a !== undefined ? `${letters[a]}) ${escapeHtml(item.options[a])}` : "<em>Skipped</em>"}
+              &nbsp;·&nbsp;
+              <strong>Correct:</strong> <span style="color:#10b981;">${letters[item.answerIndex]}) ${escapeHtml(item.options[item.answerIndex])}</span>
+            </div>
+            <div style="font-size:12px;color:var(--muted);line-height:1.5;">${escapeHtml(item.explanation)}</div>
+          </div>
+        `;
+      }).join("") || `<p style="color:var(--muted);font-size:12.5px;">No questions in this filter.</p>`;
+    }
+
+    document.getElementById("startQuizBtn").addEventListener("click", () => {
+      const count = Number(document.getElementById("optCount").value);
+      const category = document.getElementById("optCat").value;
+      const diff = document.getElementById("optDiff").value;
+      const mode = document.getElementById("optMode").value;
+      const items = buildQuizSet(bank, { count, category, diff });
+      quiz = { items, index: 0, answers: {}, flagged: new Set(), mode, elapsedSec: 0, finished: false };
+      saveProgress();
+      showQuizView();
+    });
+
+    document.getElementById("optCount").addEventListener("change", e => {
+      document.getElementById("startQuizBtn").textContent = `▶ Start ${e.target.value}-Question Test`;
+    });
+
+    document.getElementById("prevBtn").addEventListener("click", () => {
+      if (quiz.index > 0) { quiz.index--; renderQuestion(); renderNavGrid(); }
+    });
+    document.getElementById("nextBtn").addEventListener("click", () => {
+      if (quiz.index < quiz.items.length - 1) { quiz.index++; renderQuestion(); renderNavGrid(); }
+    });
+    document.getElementById("flagBtn").addEventListener("click", () => {
+      if (quiz.flagged.has(quiz.index)) quiz.flagged.delete(quiz.index);
+      else quiz.flagged.add(quiz.index);
+      saveProgress(); renderQuestion(); renderNavGrid();
+    });
+    document.getElementById("finishBtn").addEventListener("click", finishQuiz);
+    document.getElementById("submitSideBtn").addEventListener("click", finishQuiz);
+    document.getElementById("quitBtn").addEventListener("click", () => {
+      if (confirm("Abandon current test progress?")) {
+        localStorage.removeItem(STORAGE_KEY);
+        quiz = null;
+        showSetup();
+      }
+    });
+    document.getElementById("newQuizBtn").addEventListener("click", showSetup);
+    document.getElementById("printReportBtn").addEventListener("click", () => window.print());
+    document.getElementById("retakeMissedBtn").addEventListener("click", () => {
+      const missed = quiz.items.filter((item, i) => quiz.answers[i] !== item.answerIndex);
+      quiz = { items: missed, index: 0, answers: {}, flagged: new Set(), mode: "instant", elapsedSec: 0, finished: false };
+      saveProgress();
+      showQuizView();
+    });
+    document.querySelectorAll("[data-rev]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-rev]").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        reviewFilter = btn.dataset.rev;
+        renderReview();
+      });
+    });
+
+    document.addEventListener("keydown", e => {
+      if (!quiz || quiz.finished || e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
+      const k = e.key.toLowerCase();
+      if (k === "a" || k === "b" || k === "c" || k === "d") {
+        const idx = "abcd".indexOf(k);
+        if (idx < quiz.items[quiz.index].options.length) {
+          quiz.answers[quiz.index] = idx;
+          saveProgress(); renderQuestion(); renderNavGrid();
+        }
+      } else if (e.key === "ArrowRight" && quiz.index < quiz.items.length - 1) {
+        quiz.index++; renderQuestion(); renderNavGrid();
+      } else if (e.key === "ArrowLeft" && quiz.index > 0) {
+        quiz.index--; renderQuestion(); renderNavGrid();
+      } else if (k === "f") {
+        document.getElementById("flagBtn").click();
+      }
+    });
+
+    checkSaved();
+  </script>
+</body>
+</html>

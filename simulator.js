@@ -443,6 +443,6 @@ if (typeof module !== "undefined") {
   module.exports = {
     C, cAdd, cMul, cScale, cConj, cAbs2, cAbs, cArg, cExpI,
     getSingleGateMatrix, getTwoGateMatrix, simulateCircuit, getBlochVectors,
-    getParamVal, formatAngle, formatComplex, computeCircuitMetrics
+    getDefaultParams, getParamVal, formatAngle, formatComplex, computeCircuitMetrics
   };
 }

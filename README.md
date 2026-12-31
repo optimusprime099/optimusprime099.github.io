@@ -16,6 +16,10 @@ An interactive, zero-build browser playground for designing quantum circuits, in
 - **Multi-Qubit (3–4 qubits):** `CCX` (Toffoli), `CCZ`, `CSWAP` (Fredkin), `C3X` (3-Control X / MCX)
 - **Circuit Operations:** `M` (Measure), `|0⟩` (Reset), `BAR` (Barrier)
 
+### Interview Prep & Assessment
+- **2,150+ Interview Q&A Bank (`interview.html`):** Searchable, filterable by 11 topics / difficulty / source, bookmarkable, random jump, and JSON export
+- **100-Question Knowledge Test (`quiz.html`):** Balanced 100Q (or 25Q/50Q) quiz with Exam & Instant Study modes, timer, auto-save, 1–100 navigator grid, score ring, topic breakdown, answer review, and retake-missed mode
+
 ### Multi-SDK Code Generation
 Live, syntax-highlighted code with line numbers, **Copy**, and **Download** (`.py`, `.qs`, `.qasm`):
 - **Qiskit 1.x / 2.x** (`QuantumCircuit` + `StatevectorSampler`)
@@ -39,13 +43,18 @@ Live, syntax-highlighted code with line numbers, **Copy**, and **Download** (`.p
 ## Project Structure
 
 ```text
-├── index.html      # Three-pane IDE layout
-├── style.css       # Multi-theme styles & responsive layout
-├── gates.js        # Gate definitions, categories & preset algorithms
-├── simulator.js    # Exact statevector simulator, Bloch spheres & metrics
-├── codegen.js      # Qiskit, Cirq, Q#, Braket, OpenQASM 2/3 generators & highlighter
-├── docs.js         # Complete docs for 49 gates, 43 presets & 8 concept guides
-└── app.js          # Drag-and-drop controller, history, docs modal & SVG visualizers
+├── index.html            # Quantum Circuit Studio (three-pane IDE)
+├── interview.html        # 2,150+ Interview Q&A Bank
+├── quiz.html             # 100-Question Knowledge Test & Score Report
+├── style.css             # Multi-theme styles & responsive IDE layout
+├── learning.css          # Shared styles for Interview Bank & 100Q Test
+├── gates.js              # 49 gate definitions, categories & 43 presets
+├── simulator.js          # Exact statevector simulator, Bloch spheres & metrics
+├── codegen.js            # Qiskit, Cirq, Q#, Braket, OpenQASM 2/3 generators
+├── docs.js               # Complete docs for 49 gates, 43 presets & 8 guides
+├── questions_curated.js  # Curated deep-dive conceptual interview Q&A bank
+├── questions.js          # 2,150+ verified Q&A generator & 100Q quiz engine
+└── app.js                # Drag-and-drop controller, history, docs modal & SVGs
 ```
 
 ---

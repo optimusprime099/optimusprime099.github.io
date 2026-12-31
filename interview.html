@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en" data-theme="obsidian">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quantum Interview Question Bank (2,150+ Q&amp;A) — Quantum Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="learning.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">Q</div>
+      <div class="brand-text">
+        <span class="brand-name">Quantum Studio</span>
+        <span style="font-size:10.5px;color:var(--muted);">Interview Question Bank</span>
+      </div>
+    </div>
+    <nav class="nav-links" aria-label="Primary navigation">
+      <a class="nav-link" href="index.html">Circuit Playground</a>
+      <a class="nav-link active" href="interview.html">Interview Q&amp;A</a>
+      <a class="nav-link" href="quiz.html">100Q Knowledge Test</a>
+      <select id="themeSelect" class="select-input" title="Switch UI theme">
+        <option value="obsidian">Obsidian</option>
+        <option value="midnight">Midnight</option>
+        <option value="solaris">Solaris Light</option>
+        <option value="nordic">Nordic</option>
+        <option value="terminal">Terminal</option>
+      </select>
+    </nav>
+  </header>
+
+  <main class="learn-shell">
+    <section class="learn-hero">
+      <div>
+        <span class="eyebrow">Comprehensive Study Bank</span>
+        <h1>Quantum Computing Interview Questions &amp; Answers</h1>
+        <p>Covers fundamentals, Born rule, Bloch sphere, interference, all 49 gates, 43 preset circuits, multi-qubit scaling, quantum communications, BB84/E91/B92 QKD, Shor's algorithm, Lattice cryptography (LWE, SIS, ML-KEM, ML-DSA, TLS 1.3), silicon quantum dots, noise/QEC, and Qiskit / Cirq / Q# / Braket / OpenQASM.</p>
+      </div>
+      <div class="hero-stats">
+        <div class="stat-pill"><strong id="statTotal">0</strong><span>Total Q&amp;A</span></div>
+        <div class="stat-pill"><strong id="statCats">11</strong><span>Topics</span></div>
+        <div class="stat-pill"><strong id="statSaved">0</strong><span>Bookmarked</span></div>
+      </div>
+    </section>
+
+    <section class="filter-panel">
+      <div class="filter-row">
+        <input id="searchInput" type="search" placeholder="Search 2,150+ questions (e.g. ML-KEM, √SWAP, Bell, Shor, BB84, T2, Braket, Grover)…">
+        <select id="diffFilter" class="select-input">
+          <option value="all">All difficulties</option>
+          <option value="Beginner">Beginner</option>
+          <option value="Intermediate">Intermediate</option>
+          <option value="Advanced">Advanced</option>
+        </select>
+        <select id="srcFilter" class="select-input">
+          <option value="all">All sources</option>
+          <option value="Curated">Curated Concepts</option>
+          <option value="Gate Ref">Gate Reference</option>
+          <option value="Preset Ref">Circuit Walkthroughs</option>
+          <option value="SDK Ref">SDK Syntax</option>
+          <option value="Computed">Math &amp; Simulator</option>
+        </select>
+        <button id="savedOnlyBtn" class="btn ghost">★ Saved</button>
+        <button id="randomBtn" class="btn ghost">Shuffle / Random</button>
+        <button id="expandAllBtn" class="btn ghost">Expand Page</button>
+        <a class="btn primary" href="quiz.html">Take 100Q Test →</a>
+      </div>
+      <div id="catBar" class="chip-bar"></div>
+    </section>
+
+    <div class="results-meta">
+      <span id="resultsCount">Loading question bank…</span>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button id="collapseAllBtn" class="btn tiny ghost">Collapse All</button>
+        <button id="exportBtn" class="btn tiny ghost">Export Filtered JSON</button>
+      </div>
+    </div>
+
+    <div id="qaList" class="qa-list"></div>
+    <div id="pager" class="pager"></div>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="gates.js"></script>
+  <script src="simulator.js"></script>
+  <script src="codegen.js"></script>
+  <script src="docs.js"></script>
+  <script src="questions_curated.js"></script>
+  <script src="questions.js"></script>
+  <script>
+    const PER_PAGE = 40;
+    const savedTheme = localStorage.getItem("qc-theme");
+    const themeSelect = document.getElementById("themeSelect");
+    if (savedTheme) { document.documentElement.setAttribute("data-theme", savedTheme); themeSelect.value = savedTheme; }
+    themeSelect.addEventListener("change", e => {
+      document.documentElement.setAttribute("data-theme", e.target.value);
+      localStorage.setItem("qc-theme", e.target.value);
+    });
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg; el.classList.add("show");
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.remove("show"), 1600);
+    }
+
+    const bank = buildQuestionBank();
+    const state = {
+      cat: "all", diff: "all", src: "all", q: "",
+      savedOnly: false, page: 1, expandAll: false,
+      savedIds: new Set(JSON.parse(localStorage.getItem("qc-saved-qa") || "[]"))
+    };
+    let filtered = [...bank];
+
+    document.getElementById("statTotal").textContent = bank.length.toLocaleString();
+    document.getElementById("statSaved").textContent = state.savedIds.size;
+
+    function saveBookmarks() {
+      localStorage.setItem("qc-saved-qa", JSON.stringify([...state.savedIds]));
+      document.getElementById("statSaved").textContent = state.savedIds.size;
+    }
+
+    function renderCatBar() {
+      const bar = document.getElementById("catBar");
+      const allCount = bank.length;
+      const items = [["all", `All (${allCount})`], ...QA_CATEGORIES.map(c => [c, `${c} (${bank.filter(x => x.cat === c).length})`])];
+      bar.innerHTML = items.map(([id, label]) =>
+        `<button class="chip ${state.cat === id ? "active" : ""}" data-cat="${id}">${label}</button>`
+      ).join("");
+      bar.querySelectorAll(".chip").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.cat = btn.dataset.cat; state.page = 1; applyFilters();
+        });
+      });
+    }
+
+    function applyFilters() {
+      const ql = state.q.trim().toLowerCase();
+      filtered = bank.filter(item =>
+        (state.cat === "all" || item.cat === state.cat) &&
+        (state.diff === "all" || item.diff === state.diff) &&
+        (state.src === "all" || item.src === state.src) &&
+        (!state.savedOnly || state.savedIds.has(item.id)) &&
+        (!ql || item.q.toLowerCase().includes(ql) || item.a.toLowerCase().includes(ql) || item.cat.toLowerCase().includes(ql))
+      );
+      renderCatBar();
+      renderList();
+    }
+
+    function formatAnswer(text) {
+      return escapeHtml(text).replace(/`([^`]+)`/g, "<code>$1</code>");
+    }
+
+    function renderList() {
+      const totalPages = Math.max(1, Math.ceil(filtered.length / PER_PAGE));
+      if (state.page > totalPages) state.page = totalPages;
+      const start = (state.page - 1) * PER_PAGE;
+      const slice = filtered.slice(start, start + PER_PAGE);
+
+      document.getElementById("resultsCount").textContent =
+        filtered.length
+          ? `Showing ${start + 1}–${Math.min(start + PER_PAGE, filtered.length)} of ${filtered.length.toLocaleString()} questions (Page ${state.page}/${totalPages})`
+          : "No questions match your filters.";
+
+      const listEl = document.getElementById("qaList");
+      listEl.innerHTML = slice.map(item => {
+        const isSaved = state.savedIds.has(item.id);
+        return `
+          <article class="qa-card ${state.expandAll ? "open" : ""}" data-id="${item.id}">
+            <button class="qa-head" type="button">
+              <span class="qa-num">#${item.id}</span>
+              <div class="qa-qwrap">
+                <div class="qa-question">${escapeHtml(item.q)}</div>
+                <div class="qa-tags">
+                  <span class="qtag cat">${escapeHtml(item.cat)}</span>
+                  <span class="qtag ${item.diff}">${item.diff}</span>
+                  <span class="qtag">${item.src}</span>
+                </div>
+              </div>
+              <div class="qa-actions-right">
+                <span class="star-btn ${isSaved ? "saved" : ""}" data-star="${item.id}" title="Bookmark question">${isSaved ? "★" : "☆"}</span>
+                <span class="qa-chevron">▾</span>
+              </div>
+            </button>
+            <div class="qa-body">
+              <p class="qa-answer">${formatAnswer(item.a)}</p>
+              ${item.short ? `<div class="qa-short"><strong>Quick answer:</strong> ${escapeHtml(item.short)}</div>` : ""}
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      listEl.querySelectorAll(".qa-head").forEach(head => {
+        head.addEventListener("click", e => {
+          const star = e.target.closest("[data-star]");
+          if (star) {
+            e.stopPropagation();
+            const id = Number(star.dataset.star);
+            if (state.savedIds.has(id)) state.savedIds.delete(id);
+            else state.savedIds.add(id);
+            saveBookmarks();
+            star.classList.toggle("saved", state.savedIds.has(id));
+            star.textContent = state.savedIds.has(id) ? "★" : "☆";
+            return;
+          }
+          head.closest(".qa-card").classList.toggle("open");
+        });
+      });
+
+      const pager = document.getElementById("pager");
+      pager.innerHTML = totalPages <= 1 ? "" : `
+        <button class="btn sm ghost" id="pgFirst" ${state.page <= 1 ? "disabled" : ""}>« First</button>
+        <button class="btn sm ghost" id="pgPrev" ${state.page <= 1 ? "disabled" : ""}>‹ Prev</button>
+        <span>Page ${state.page} of ${totalPages}</span>
+        <button class="btn sm ghost" id="pgNext" ${state.page >= totalPages ? "disabled" : ""}>Next ›</button>
+        <button class="btn sm ghost" id="pgLast" ${state.page >= totalPages ? "disabled" : ""}>Last »</button>
+      `;
+      if (totalPages > 1) {
+        const go = p => { state.page = p; renderList(); window.scrollTo({ top: 140, behavior: "smooth" }); };
+        document.getElementById("pgFirst").onclick = () => go(1);
+        document.getElementById("pgPrev").onclick = () => go(state.page - 1);
+        document.getElementById("pgNext").onclick = () => go(state.page + 1);
+        document.getElementById("pgLast").onclick = () => go(totalPages);
+      }
+    }
+
+    document.getElementById("searchInput").addEventListener("input", e => { state.q = e.target.value; state.page = 1; applyFilters(); });
+    document.getElementById("diffFilter").addEventListener("change", e => { state.diff = e.target.value; state.page = 1; applyFilters(); });
+    document.getElementById("srcFilter").addEventListener("change", e => { state.src = e.target.value; state.page = 1; applyFilters(); });
+    document.getElementById("savedOnlyBtn").addEventListener("click", e => {
+      state.savedOnly = !state.savedOnly;
+      e.target.classList.toggle("primary", state.savedOnly);
+      e.target.classList.toggle("ghost", !state.savedOnly);
+      state.page = 1; applyFilters();
+    });
+    document.getElementById("expandAllBtn").addEventListener("click", () => {
+      state.expandAll = true;
+      document.querySelectorAll(".qa-card").forEach(c => c.classList.add("open"));
+    });
+    document.getElementById("collapseAllBtn").addEventListener("click", () => {
+      state.expandAll = false;
+      document.querySelectorAll(".qa-card").forEach(c => c.classList.remove("open"));
+    });
+    document.getElementById("randomBtn").addEventListener("click", () => {
+      if (!filtered.length) return;
+      const pick = filtered[Math.floor(Math.random() * filtered.length)];
+      const idx = filtered.indexOf(pick);
+      state.page = Math.floor(idx / PER_PAGE) + 1;
+      state.expandAll = false;
+      renderList();
+      const card = document.querySelector(`.qa-card[data-id="${pick.id}"]`);
+      if (card) { card.classList.add("open"); card.scrollIntoView({ behavior: "smooth", block: "center" }); }
+      toast(`Jumped to random question #${pick.id}`);
+    });
+    document.getElementById("exportBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(filtered, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `quantum_interview_qa_${filtered.length}.json`;
+      a.click();
+      toast(`Exported ${filtered.length} questions`);
+    });
+
+    applyFilters();
+  </script>
+</body>
+</html>
